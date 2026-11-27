@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse, Response
 
 from app.api import air, community, health, households, indoor, locations, plan
 from app.api.deps import create_services
@@ -50,6 +51,15 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.state.config = config
     app.state.startup_warning = ""
     origins = config.origins
+
+    @app.get("/", include_in_schema=False)
+    async def root() -> RedirectResponse:
+        return RedirectResponse(url="/docs")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon() -> Response:
+        return Response(status_code=204)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,

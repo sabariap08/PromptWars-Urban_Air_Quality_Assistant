@@ -27,6 +27,16 @@ def auth(household: dict[str, Any]) -> dict[str, str]:
     return {"Authorization": f"Bearer {household['token']}"}
 
 
+def test_root_redirects_to_api_docs(client: TestClient) -> None:
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/docs"
+
+
+def test_favicon_has_no_content(client: TestClient) -> None:
+    assert client.get("/favicon.ico").status_code == 204
+
+
 def test_health_and_status(client: TestClient) -> None:
     assert client.get("/api/v1/health").json()["status"] == "ok"
     status = client.get("/api/v1/status").json()

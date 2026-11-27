@@ -30,7 +30,7 @@ Executed from `backend`:
 
 | Command | Result |
 | --- | --- |
-| `python -m pytest -ra` | PASS — `127 passed in 51.20s` |
+| `python -m pytest -ra` | PASS — `129 passed in 22.71s` |
 | `ruff check .` | PASS — `All checks passed!` |
 | `ruff format --check .` | PASS — `84 files already formatted` |
 | `mypy app` | PASS — `Success: no issues found in 55 source files` |
@@ -45,6 +45,7 @@ Smoke flow observed facts:
 - `forecast`: HTTP 200 with `now_label`, `timezone`, `timezone_abbreviation`, `timezone_defaulted`, `window_label` and `hours`.
 - `plan`: HTTP 200, `aqi_window: last 24 h to 15:00 IST`, `10` recommendations, kinds `community`, `commute`, `indoor`, `keep`, `window`, `narration_mode: fallback`.
 - `simulate`, `indoor`, `ask`, `pledge` and `community`: all HTTP 200; pledge recorded `true`.
+- Backend root returns a redirect to `/docs`; `/favicon.ico` returns HTTP 204 instead of 404.
 - Providers were mocked with `httpx.MockTransport`; no live provider or credential was used by the smoke script.
 
 ## Frontend verification
