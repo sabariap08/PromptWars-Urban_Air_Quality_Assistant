@@ -41,10 +41,12 @@ Observed: HTTP 200; `results[]` with `id`, `name`, `latitude`, `longitude`, `cou
 - Public model documentation lists IDs such as `llama-3.1-8b-instant`, `llama-3.3-70b-versatile` and `openai/gpt-oss-20b`, with per-account limits shown as "ContactSales"/plan dependent. These are **not** treated as verified for this deployment.
 - Decision: no model is hardcoded in the application. `GROQ_MODEL` must be set by the operator after checking `/v1/models` with their key. If key or model is absent, narration and follow-ups use the deterministic fallback and the UI says so.
 
-## MongoDB Atlas — NOT VERIFIED (no URI)
+## MongoDB Atlas — PASS (configured existing database)
 
-- `MONGODB_URI`, `MONGODB_DB` and `COMMUNITY_HMAC_SECRET` are unset. No connection, index or TTL creation could be exercised.
-- Decision: in-memory repositories and a generated ephemeral development HMAC secret in demo mode; UI and README state this. Production mode fails fast if these values are missing.
+- A user-provided Atlas URI was configured in the ignored local `backend/.env`; no credential is committed or printed.
+- `MONGODB_DB=eip` and the `MONGODB_DB_NAME` alias select the existing database. Connection, idempotent index creation and collection listing in `eip` passed.
+- `tests/integration/test_mongo.py` now runs from that configuration and passed using a short-lived `ua_smoke_*` database on the same cluster; it exercises households, snapshots, plans, pledges, narration cache, datetime TTL fields and indexes.
+- `COMMUNITY_HMAC_SECRET` remains unset, so demo mode still uses an ephemeral HMAC secret. Production mode requires all secrets.
 
 ## OpenAQ — DISABLED BY DEFAULT
 

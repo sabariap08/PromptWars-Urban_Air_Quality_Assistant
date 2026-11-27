@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
+from app.core.config import settings
 from app.repositories.mongo import MongoRepositories
 
-URI = os.getenv("MONGODB_URI")
+URI = settings.mongodb_uri
 pytestmark = pytest.mark.skipif(
     not URI,
     reason="MONGODB_URI is unset; set it to a disposable MongoDB instance to run this smoke test",
@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(
 @pytest.mark.asyncio
 async def test_mongo_repositories_smoke() -> None:
     assert URI is not None
-    db_name = f"ua_smoke_{uuid.uuid4().hex}"
+    db_name = f"ua_smoke_{uuid.uuid4().hex[:8]}"
     repositories = MongoRepositories(URI, db_name)
     try:
         await repositories.create_indexes()
@@ -29,7 +29,7 @@ async def test_mongo_repositories_smoke() -> None:
         household: dict[str, Any] = {
             "id": "smoke-household",
             "token_hash": "smoke-hash",
-            "last_seen_at": moment.isoformat(),
+            "last_seen_at": (moment - timedelta(days=2)).isoformat(),
         }
         await repositories.households.create(household)
         assert await repositories.households.get(household["id"]) is not None

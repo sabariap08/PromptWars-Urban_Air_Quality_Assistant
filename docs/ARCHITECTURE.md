@@ -50,8 +50,8 @@ Python owns every number, ranking, threshold, timezone decision and safety check
 
 ## Persistence
 
-- Demo mode uses bounded `MemoryRepositories` with LRU eviction and configurable capacity.
-- Production mode uses `AsyncMongoClient` collections for households, air snapshots, plans, pledges and narration cache.
+- If `MONGODB_URI` is configured, `AsyncMongoClient` collections are used for households, air snapshots, plans, pledges and narration cache; otherwise bounded `MemoryRepositories` with LRU eviction are used.
+- The ignored local `backend/.env` currently configures the existing `eip` database for development; unit/API tests explicitly force in-memory repositories.
 - Indexes are created idempotently at startup; pledge uniqueness includes community code, action ID, ISO week and pseudonymous household reference.
 - TTL indexes expire snapshots, plans, pledges and narration cache rows using datetime expiry values. Household rows expire after 180 days of inactivity via `last_seen_at`, touched at most once per day.
 

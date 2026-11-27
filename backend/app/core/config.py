@@ -6,7 +6,7 @@ import secrets
 from functools import cached_property
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     groq_model: str | None = None
     mongodb_uri: str | None = None
-    mongodb_db: str = "urban_air_assistant"
+    mongodb_db: str = Field(
+        default="urban_air_assistant",
+        validation_alias=AliasChoices("MONGODB_DB", "MONGODB_DB_NAME"),
+    )
     community_hmac_secret: str | None = None
     k_anonymity_threshold: int = Field(default=5, ge=2)
     forecast_ttl_seconds: int = Field(default=7200, ge=60)

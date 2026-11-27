@@ -32,7 +32,7 @@ Requirement labels follow the challenge brief's R1-R9 structure. This map points
 ## Not verified
 
 - Groq model behavior for the target account: no key or model was available.
-- MongoDB Atlas connection, indexes and TTL against a live cluster: no `MONGODB_URI` was available.
+- MongoDB Atlas TTL expiration over time was not waited out; live connection, indexes and repository smoke on the configured cluster passed.
 - OpenAQ: optional and disabled; no key was available.
 - Manual browser session: no browser runner was available; frontend tests use mocked `fetch` and jsdom.
 - Deployment URL: none claimed.

@@ -44,13 +44,13 @@
 
 ## Data handling
 
-- Demo mode uses in-memory repositories; data disappears on restart.
-- Production MongoDB collections use TTL indexes for snapshots, plans, pledges and narration cache. Household rows expire after 180 days of inactivity.
+- Repositories use MongoDB when `MONGODB_URI` is configured; otherwise they use in-memory repositories and data disappears on restart. The local `backend/.env` is ignored and untracked.
+- MongoDB collections use TTL indexes for snapshots, plans, pledges and narration cache. Household rows expire after 180 days of inactivity.
 - LLM prompts contain only the validated plan bundle and provider metadata, never tokens or household identifiers.
 
 ## Residual risks
 
-- MongoDB Atlas and Groq were not verified because credentials were unavailable.
+- Groq was not verified because credentials were unavailable. MongoDB Atlas connectivity and indexes were verified with the ignored local `backend/.env`; the credentials are not committed or logged.
 - Rate-limit counters are process-local in this prototype; a multi-instance deployment needs shared storage.
 - Trusted proxy IPs must be configured correctly; an untrusted client cannot spoof `X-Forwarded-For`, but a misconfigured deployment can.
 - Session storage protects against long-lived browser persistence but not against a compromised active tab.

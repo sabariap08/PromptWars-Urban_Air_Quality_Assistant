@@ -30,13 +30,13 @@ Executed from `backend`:
 
 | Command | Result |
 | --- | --- |
-| `python -m pytest -ra` | PASS — `125 passed, 1 skipped in 18.83s` |
+| `python -m pytest -ra` | PASS — `127 passed in 51.20s` |
 | `ruff check .` | PASS — `All checks passed!` |
 | `ruff format --check .` | PASS — `84 files already formatted` |
 | `mypy app` | PASS — `Success: no issues found in 55 source files` |
 | `python -m scripts.smoke_flow` | PASS — full API flow returned HTTP 200/201 for every exercised endpoint |
 
-The one skip is `tests/integration/test_mongo.py:21`: `MONGODB_URI is unset; set it to a disposable MongoDB instance to run this smoke test`.
+`tests/integration/test_mongo.py` now runs from the configured ignored `backend/.env` and uses a short-lived database on the same Atlas cluster; unit/API tests remain in-memory via the `config` fixture. An app status check reported `database=mongodb`, `app_env=demo`, `ai=fallback` and `mongo_db=eip`.
 
 Smoke flow observed facts:
 
@@ -56,7 +56,7 @@ Executed from `frontend`:
 | `npm run lint` | PASS — ESLint exited cleanly with `--max-warnings 0` |
 | `npm run typecheck` | PASS — `tsc --noEmit` |
 | `npm test -- --run` | PASS — `8` test files, `26` tests passed, Vitest `5.1.2` |
-| `npm run build` | PASS — Vite `6.4.6`, `44` modules transformed, built in `1.16s` |
+| `npm run build` | PASS — Vite `6.4.6`, `44` modules transformed, built in `1.27s` |
 | `npm audit` | PASS — `found 0 vulnerabilities` |
 
 Final production bundle:
@@ -71,9 +71,9 @@ The plan view includes an accessible modeled-PM2.5 bar visualization and an equi
 
 ## Repository hygiene
 
-- `Test-Path -LiteralPath ".env"` returned `False`; no `.env` file exists in the workspace.
-- Secret-pattern scan for real-looking provider API keys, MongoDB connection URIs with a host, GitHub tokens and Hugging Face tokens across source/config/doc files returned `no matches`.
-- Caches, `node_modules`, `dist`, virtualenvs and `.env` are excluded from the tracked candidate set.
+- A local ignored `backend/.env` was created with the user-provided MongoDB Atlas URI, `MONGODB_DB=eip` and `MONGODB_DB_NAME=eip`; the file is ignored by Git and contains no other secrets.
+- Secret-pattern scan for real-looking provider API keys, MongoDB connection URIs with a host, GitHub tokens and Hugging Face tokens across tracked source/config/doc files returned `no matches`.
+- Caches, `node_modules`, `dist`, virtualenvs and all `.env` files are excluded from the tracked candidate set.
 - No deployment URL is claimed.
 - No remote was configured in this workspace; push is not claimed.
 - `make` is not installed in this environment; Makefile syntax was not executed locally. Raw equivalent commands above were run successfully.
@@ -86,11 +86,11 @@ Verified live on 2026-11-27:
 - Open-Meteo Forecast API: HTTP 200 for temperature, humidity, wind and boundary-layer variables.
 - Open-Meteo Geocoding API: HTTP 200 for Delhi with expected `results[]` fields.
 - Exact request URLs, response shape notes, terms and attribution are in `docs/PROVIDERS.md`.
+- MongoDB Atlas: connection, index creation in database `eip`, and the repository integration smoke on a short-lived database on the same cluster all passed. No credentials were printed or committed.
 
 Not verified:
 
 - Groq: `/v1/models` returned `401` without a key. `GROQ_API_KEY` and `GROQ_MODEL` were unset.
-- MongoDB Atlas: `MONGODB_URI` was unset; live indexes and TTL were not exercised. Mongo repository unit tests use patched datetime values; the integration smoke test is skipped without a URI.
 - OpenAQ: `OPENAQ_API_KEY` was unset; integration remains optional/disabled.
 - `COMMUNITY_HMAC_SECRET` was unset; demo mode uses an ephemeral secret.
 - Manual browser end-to-end session was not run; frontend tests use mocked `fetch` and jsdom. Axe checks are run with color-contrast disabled in jsdom.
@@ -100,4 +100,4 @@ Not verified:
 - R1-R9 are mapped to code, UI and tests in `docs/TRACEABILITY.md`.
 - Audit improvement items are mapped to fixes and evidence in `docs/CHANGELOG_AUDIT.md`.
 - Safety invariants are covered by implementation and tests: no map, no AQI-only dashboard, no invented readings, no medical diagnosis, no generated-number changes, evidence on every recommendation, future-only scheduling, honest commute baselines and thresholded community aggregates.
-- The application is ready for static judged review in labeled demo/fallback mode. It is not represented as production-verified with live Groq or MongoDB.
+- The application is ready for static judged review in labeled demo/fallback mode. MongoDB Atlas is live-verified; Groq remains not verified because no key or model was available.

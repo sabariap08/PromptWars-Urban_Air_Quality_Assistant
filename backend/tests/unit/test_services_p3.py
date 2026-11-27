@@ -100,3 +100,8 @@ async def test_production_provider_failure_raises_safe_error() -> None:
     assert error.value.code == "PROVIDER_UNAVAILABLE"
     assert error.value.message == "Forecast provider is unavailable"
     assert service.last_provider_error == "HTTPStatusError"
+
+
+def test_mongodb_db_name_alias_is_supported() -> None:
+    config = Settings(mongodb_uri=None, MONGODB_DB_NAME="eip")
+    assert config.mongodb_db == "eip"
