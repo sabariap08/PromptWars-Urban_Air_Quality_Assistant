@@ -1,0 +1,71 @@
+"""Plan, simulator and grounded assistant routes."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Header
+
+from app.api.deps import Services, get_services, require_auth
+from app.core.errors import ApiError
+from app.core.rate_limit import enforce_llm_limit
+from app.schemas.api import AskOut, AskRequest, PlanOut, PlanRequest, SimulateOut, SimulateRequest
+from app.services.plan import build_bundle
+
+router = APIRouter(prefix="/households", tags=["planning"])
+
+
+@router.post("/{household_id}/plan", response_model=PlanOut)
+async def create_plan(
+    household_id: str,
+    payload: PlanRequest,
+    authorization: str | None = Header(default=None),
+    services: Services = Depends(get_services),
+    _limit: None = Depends(enforce_llm_limit),
+) -> PlanOut:
+    await require_auth(household_id, services, authorization)
+    plan = await services.plans.create_plan(household_id, payload.user_note)
+    return PlanOut.model_validate(plan)
+
+
+@router.post("/{household_id}/simulate", response_model=SimulateOut)
+async def simulate(
+    household_id: str,
+    payload: SimulateRequest,
+    authorization: str | None = Header(default=None),
+    services: Services = Depends(get_services),
+) -> SimulateOut:
+    await require_auth(household_id, services, authorization)
+    result = await services.simulator.simulate(
+        household_id,
+        payload.routine_id,
+        payload.option_a,
+        payload.option_b,
+        payload.distance_km,
+    )
+    return SimulateOut.model_validate(result)
+
+
+@router.post("/{household_id}/ask", response_model=AskOut)
+async def ask(
+    household_id: str,
+    payload: AskRequest,
+    authorization: str | None = Header(default=None),
+    services: Services = Depends(get_services),
+    _limit: None = Depends(enforce_llm_limit),
+) -> AskOut:
+    household = await require_auth(household_id, services, authorization)
+    plans = await services.repositories.plans.list_for_household(household_id, limit=1)
+    if not plans:
+        raise ApiError(409, "NO_PLAN", "Generate a plan before asking a question")
+    forecast = await services.air.get_forecast(
+        household["location"]["lat"],
+        household["location"]["lon"],
+        timezone=household["location"].get("timezone"),
+    )
+    bundle = build_bundle(household, forecast, plans[0]["recommendations"], "")
+    answer, mode = await services.assistant.ask(payload.question, bundle)
+    return AskOut(
+        answer=answer.answer,
+        evidence_ids=answer.evidence_ids,
+        needs_clarification=answer.needs_clarification,
+        mode=mode,
+    )

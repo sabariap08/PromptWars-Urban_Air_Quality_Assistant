@@ -1,0 +1,60 @@
+"""Small numeric helpers shared by pure domain modules."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+
+def round_significant(value: float, digits: int = 2) -> float:
+    """Round to at most `digits` significant figures without trailing false precision."""
+    if value == 0 or not math.isfinite(value):
+        return 0.0
+    magnitude = math.floor(math.log10(abs(value)))
+    factor = 10 ** (digits - 1 - magnitude)
+    return float(round(value * factor) / factor)
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def prefix_sums(values: Sequence[float]) -> list[float]:
+    result = [0.0]
+    for value in values:
+        result.append(result[-1] + value)
+    return result
+
+
+def mean(values: Sequence[float]) -> float:
+    return sum(values) / len(values) if values else 0.0
+
+
+def weighted_window_mean(
+    values: Sequence[float | None],
+    start_hour: float,
+    duration_hours: float,
+    sums: Sequence[float] | None = None,
+) -> float:
+    """Fractional-hour mean in O(1) per window when a prefix sum is supplied."""
+    end_hour = min(start_hour + duration_hours, len(values))
+    first = max(int(start_hour), 0)
+    last = min(int(math.ceil(end_hour)), len(values))
+    if first >= last:
+        return 0.0
+    cumulative = sums if sums is not None else prefix_sums([v or 0.0 for v in values])
+    total_weight = 0.0
+    total_value = 0.0
+    for hour in (first, last - 1) if last - first > 1 else (first,):
+        if hour >= len(values):
+            continue
+        overlap = min(end_hour, hour + 1) - max(start_hour, hour)
+        value = values[hour]
+        if value is not None and overlap > 0:
+            total_weight += overlap
+            total_value += value * overlap
+    interior_start, interior_end = first + 1, last - 1
+    if interior_end > interior_start:
+        total_value += cumulative[interior_end] - cumulative[interior_start]
+        total_weight += interior_end - interior_start
+    return total_value / total_weight if total_weight else 0.0

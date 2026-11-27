@@ -1,0 +1,197 @@
+"""API behavior: auth, validation, error envelope, forecast, plan, rate limits."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.conftest import household_body
+
+
+def create_household(client: TestClient, **overrides: Any) -> dict[str, Any]:
+    body = household_body()
+    for key, value in overrides.items():
+        if key == "routines":
+            body["routines"] = value
+        else:
+            body[key] = value
+    response = client.post("/api/v1/households", json=body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def auth(household: dict[str, Any]) -> dict[str, str]:
+    return {"Authorization": f"Bearer {household['token']}"}
+
+
+def test_health_and_status(client: TestClient) -> None:
+    assert client.get("/api/v1/health").json()["status"] == "ok"
+    status = client.get("/api/v1/status").json()
+    assert status["database"] == "memory"
+    assert status["ai"] == "fallback"
+
+
+def test_location_search_validation_and_success(client: TestClient) -> None:
+    assert client.get("/api/v1/locations/search?q=x").status_code == 422
+    response = client.get("/api/v1/locations/search?q=Delhi")
+    assert response.status_code == 200
+    assert response.json()[0]["country"] == "India"
+
+
+def test_household_requires_and_verifies_token(client: TestClient) -> None:
+    household = create_household(client)
+    endpoint = f"/api/v1/households/{household['id']}"
+    assert client.get(endpoint).status_code == 401
+    assert client.get(endpoint, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    response = client.get(endpoint, headers=auth(household))
+    assert response.status_code == 200
+    assert "token_hash" not in response.json()
+    assert "token" not in response.json()
+
+
+async def test_authenticated_access_refreshes_last_seen_once_per_day(
+    client: TestClient, services: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [datetime.now(UTC) + timedelta(days=2)]
+    monkeypatch.setattr("app.repositories.in_memory.utc_now", lambda: clock[0])
+    household = create_household(client)
+    endpoint = f"/api/v1/households/{household['id']}"
+
+    assert client.get(endpoint, headers=auth(household)).status_code == 200
+    stored = await services.repositories.households.get(household["id"])
+    assert stored is not None
+    first_seen = stored["last_seen_at"]
+    assert first_seen == clock[0].isoformat()
+
+    clock[0] += timedelta(hours=12)
+    assert client.get(endpoint, headers=auth(household)).status_code == 200
+    stored = await services.repositories.households.get(household["id"])
+    assert stored is not None
+    assert stored["last_seen_at"] == first_seen
+
+    clock[0] += timedelta(hours=13)
+    assert client.get(endpoint, headers=auth(household)).status_code == 200
+    stored = await services.repositories.households.get(household["id"])
+    assert stored is not None
+    assert stored["last_seen_at"] == clock[0].isoformat()
+
+
+def test_unknown_fields_and_bad_coordinates_are_rejected(client: TestClient) -> None:
+    body = household_body()
+    body["surprise"] = "nope"
+    response = client.post("/api/v1/households", json=body)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    body = household_body()
+    body["location"]["lat"] = 120
+    assert client.post("/api/v1/households", json=body).status_code == 422
+
+
+def test_forecast_has_provenance_and_modeled_aqi_label(client: TestClient) -> None:
+    response = client.get("/api/v1/air/forecast?lat=28.6&lon=77.2")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["provenance"] == "modeled"
+    assert payload["hours"]
+    assert payload["aqi"]["label"] == "CPCB-style AQI, indicative (modeled)"
+    assert payload["low_confidence"] is False
+
+
+def test_plan_and_ask_flow(client: TestClient) -> None:
+    household = create_household(client)
+    response = client.post(
+        f"/api/v1/households/{household['id']}/plan",
+        json={"user_note": "Please keep it short"},
+        headers=auth(household),
+    )
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert [item["rank"] for item in plan["recommendations"]] == list(
+        range(1, len(plan["recommendations"]) + 1)
+    )
+    assert plan["narration"]["mode"] == "fallback"
+    assert plan["impact"]["limitations"]
+    ask = client.post(
+        f"/api/v1/households/{household['id']}/ask",
+        json={"question": "What should we change first?"},
+        headers=auth(household),
+    )
+    assert ask.status_code == 200
+    assert ask.json()["evidence_ids"]
+    refusal = client.post(
+        f"/api/v1/households/{household['id']}/ask",
+        json={"question": "Do I have asthma?"},
+        headers=auth(household),
+    )
+    assert refusal.json()["mode"] == "refusal"
+
+
+def test_different_households_get_different_plans(client: TestClient) -> None:
+    adult_members = household_body()["members"]
+    adult_members[1]["age_band"] = "adult"
+    adult_members[1]["sensitive"] = False
+    first = create_household(client, members=adult_members)
+    sensitive_members = household_body()["members"]
+    sensitive_members[1]["age_band"] = "adult"
+    sensitive_members[1]["sensitive"] = True
+    second = create_household(client, members=sensitive_members)
+    plans = []
+    for household in (first, second):
+        response = client.post(
+            f"/api/v1/households/{household['id']}/plan", json={}, headers=auth(household)
+        )
+        assert response.status_code == 200
+        plans.append(response.json())
+    first_actions = {item["action"] for item in plans[0]["recommendations"]}
+    second_actions = {item["action"] for item in plans[1]["recommendations"]}
+    assert first_actions != second_actions
+
+
+def test_indoor_audit_and_community_privacy(client: TestClient) -> None:
+    household = create_household(client)
+    audit = client.post(
+        "/api/v1/indoor/audit",
+        json={
+            "housing": household["housing"],
+            "lat": 28.6,
+            "lon": 77.2,
+        },
+    )
+    assert audit.status_code == 200
+    assert any(fix["rule_id"] == "IN-HEAT-001" for fix in audit.json()["fixes"])
+    summary = client.get("/api/v1/community/Green4U/summary").json()
+    assert summary["visible"] is False
+    pledge = client.post(
+        f"/api/v1/households/{household['id']}/pledges",
+        json={"community_code": "Green4U", "action_id": "IN-VENT-001"},
+        headers=auth(household),
+    )
+    assert pledge.status_code == 200
+    assert pledge.json()["summary"]["visible"] is False
+
+
+def test_error_envelope_never_leaks_internals(client: TestClient) -> None:
+    response = client.get(
+        "/api/v1/households/does-not-exist", headers={"Authorization": "Bearer wrong"}
+    )
+    payload = response.json()
+    assert response.status_code == 401
+    assert set(payload["error"]) == {"code", "message", "request_id"}
+    assert "Traceback" not in response.text
+    assert "mongodb://" not in response.text
+
+
+def test_llm_route_rate_limit(client: TestClient) -> None:
+    household = create_household(client)
+    endpoint = f"/api/v1/households/{household['id']}/ask"
+    headers = auth(household)
+    statuses = [
+        client.post(endpoint, json={"question": "What should I do?"}, headers=headers).status_code
+        for _ in range(4)
+    ]
+    assert 429 in statuses
+    limited = client.post(endpoint, json={"question": "What next?"}, headers=headers)
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"

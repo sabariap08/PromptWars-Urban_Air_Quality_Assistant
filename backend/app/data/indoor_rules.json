@@ -1,0 +1,120 @@
+{
+  "reviewed": "2026-11-27",
+  "scoring": {
+    "benefit": { "high": 5, "medium": 3, "low": 1 },
+    "cost_tier": { "free": 3, "low": 2, "medium": 1, "high": 0 },
+    "effort": { "easy": 3, "moderate": 2, "hard": 1 },
+    "evidence_level": { "established": 2, "recommended": 1, "illustrative": 0 },
+    "order": ["benefit", "cost_tier", "effort"]
+  },
+  "rules": [
+    {
+      "rule_id": "IN-COOK-001",
+      "trigger": { "field": "cooking_exhaust", "equals": false },
+      "recommendation": "Use a chimney or an exhaust fan that vents outdoors while cooking, and keep it running a few minutes afterwards.",
+      "benefit": "high",
+      "cost_tier": "medium",
+      "effort": "moderate",
+      "evidence_level": "established",
+      "source": "CPCB indoor air and household fuel guidance (general principle: remove combustion products at source)",
+      "last_reviewed": "2026-11-27",
+      "caveat": "An exhaust must vent outdoors; a recirculating fan only moves particles around."
+    },
+    {
+      "rule_id": "IN-COOK-002",
+      "trigger": { "field": "cooking_fuel", "in": ["biomass", "kerosene"] },
+      "recommendation": "Where practical, shift high-smoke cooking to an outdoor or well-ventilated area and plan a cleaner fuel transition; keep children away from the cooking area.",
+      "benefit": "high",
+      "cost_tier": "medium",
+      "effort": "hard",
+      "evidence_level": "established",
+      "source": "WHO household air pollution guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "Fuel transitions depend on local availability and cost; no guaranteed health outcome is claimed."
+    },
+    {
+      "rule_id": "IN-HEAT-001",
+      "trigger": { "field": "heating_type", "in": ["coal", "charcoal", "wood"] },
+      "recommendation": "Never burn coal, charcoal or wood in a closed room. Move any such burning outdoors, keep the area ventilated, and install a carbon-monoxide alarm.",
+      "benefit": "high",
+      "cost_tier": "low",
+      "effort": "moderate",
+      "evidence_level": "established",
+      "source": "Public health carbon-monoxide poisoning guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "Safety rule: carbon monoxide is odourless. Seek emergency help for suspected exposure."
+    },
+    {
+      "rule_id": "IN-INC-001",
+      "trigger": { "field": "incense_or_coils", "equals": true },
+      "recommendation": "Reduce or pause incense, camphor and mosquito coils; choose non-combustion alternatives where possible.",
+      "benefit": "medium",
+      "cost_tier": "free",
+      "effort": "easy",
+      "evidence_level": "recommended",
+      "source": "Indoor combustion source control guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "This is a source-reduction suggestion, not a measurement of indoor air."
+    },
+    {
+      "rule_id": "IN-SWEEP-001",
+      "trigger": { "field": "dry_sweeping", "equals": true },
+      "recommendation": "Use a damp cloth or mop instead of dry sweeping, and let settled dust sit for a few minutes after outdoor peak hours.",
+      "benefit": "medium",
+      "cost_tier": "free",
+      "effort": "easy",
+      "evidence_level": "recommended",
+      "source": "Household dust control guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "Avoid wet methods on electrical fittings."
+    },
+    {
+      "rule_id": "IN-VENT-001",
+      "trigger": { "field": "ventilation", "in": ["often", "always"] },
+      "recommendation": "Ventilate briefly during the cleanest forecast window instead of leaving windows open all day; keep windows closed during outdoor peaks.",
+      "benefit": "medium",
+      "cost_tier": "free",
+      "effort": "easy",
+      "evidence_level": "recommended",
+      "source": "Ventilation scheduling heuristic based on the supplied forecast",
+      "last_reviewed": "2026-11-27",
+      "caveat": "Heuristic only. Outdoor forecast values are modeled and can be wrong."
+    },
+    {
+      "rule_id": "IN-GAP-001",
+      "trigger": { "field": "gaps", "equals": true },
+      "recommendation": "Seal visible door and window gaps with inexpensive draught strips or temporary tape, especially on the windward side.",
+      "benefit": "medium",
+      "cost_tier": "low",
+      "effort": "easy",
+      "evidence_level": "recommended",
+      "source": "Building envelope leakage reduction guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "Do not block intentional combustion appliance flues."
+    },
+    {
+      "rule_id": "IN-FILT-001",
+      "trigger": { "field": "purifier", "equals": false },
+      "recommendation": "Consider an appropriately sized particle filter: a box-fan filter design using a known-good filter rating, or a certified room purifier if affordable. Keep the room closed while it runs.",
+      "benefit": "high",
+      "cost_tier": "low",
+      "effort": "moderate",
+      "evidence_level": "recommended",
+      "source": "Portable air cleaner and DIY filtration guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "Use a properly rated filter and a stable fan mount; do not block airflow or overload electrics. No indoor AQI is claimed."
+    },
+    {
+      "rule_id": "IN-SMOKE-001",
+      "trigger": { "field": "indoor_smoking", "equals": true },
+      "recommendation": "Keep all smoking outdoors and away from doorways and windows; never smoke near children.",
+      "benefit": "high",
+      "cost_tier": "free",
+      "effort": "moderate",
+      "evidence_level": "established",
+      "source": "Second-hand smoke avoidance guidance",
+      "last_reviewed": "2026-11-27",
+      "caveat": "This is source control guidance, not a clinical recommendation."
+    }
+  ]
+}

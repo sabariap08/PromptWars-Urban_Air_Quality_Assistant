@@ -1,0 +1,10 @@
+{
+  "actions": [
+    { "id": "IN-VENT-001", "label": "Ventilate only in the cleanest window" },
+    { "id": "IN-COOK-001", "label": "Use cooking exhaust that vents outdoors" },
+    { "id": "IN-SWEEP-001", "label": "Use damp cleaning instead of dry sweeping" },
+    { "id": "IN-FILT-001", "label": "Use a particle filter where practical" },
+    { "id": "MODE-CYCLE", "label": "Try a cycle or walk for one short trip" },
+    { "id": "MODE-TRANSIT", "label": "Try bus or metro for one commute" }
+  ]
+}

@@ -1,0 +1,57 @@
+# Security and privacy
+
+## Secrets
+
+- Server secrets are read only by `backend/app/core/config.py`.
+- `.env.example` lists every supported variable. `.env` is ignored by Git.
+- No credential values are committed or logged.
+- Production mode fails fast unless `GROQ_API_KEY`, `GROQ_MODEL`, `MONGODB_URI` and `COMMUNITY_HMAC_SECRET` are present.
+- Demo mode generates an ephemeral community HMAC secret on startup. Pledge references from one process run cannot be linked to another.
+- The Groq model is never hardcoded; `GROQ_MODEL` must be chosen after checking `/v1/models` with the operator's key.
+
+## Household access
+
+- A bearer token is generated with `secrets.token_urlsafe(32)`.
+- The raw token appears once in the creation response. Only its SHA-256 hash is stored.
+- Reads, plan generation, simulation, pledges and assistant calls require the bearer token.
+- Responses never include `token_hash`, and read responses omit the raw token.
+- The frontend stores the token in `sessionStorage`, not `localStorage`. Closing the session discards it.
+
+## Input validation
+
+- All Pydantic request schemas use `extra="forbid"`.
+- Coordinates, times, durations, member counts, community codes and question lengths are bounded.
+- Community codes match `^[A-Za-z0-9_-]{4,24}$`.
+- User note and assistant question text are sanitized before entering prompts.
+- Provider payloads are validated for equal-length arrays, numeric types and negative values.
+
+## Community privacy
+
+- A pledge stores action ID, ISO week, community code and an HMAC-SHA256 household reference.
+- The HMAC key is server-side only.
+- Aggregates are hidden until at least `K_ANONYMITY_THRESHOLD` distinct references exist.
+- No household ID, raw token or free-text pledge enters the aggregate response.
+
+## HTTP hardening
+
+- CORS origins come from `ALLOWED_ORIGINS`; credentials are not allowed for wildcard origins.
+- Security headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a restrictive `Content-Security-Policy`.
+- A coarse sliding-window limit applies per client IP before routing. `X-Forwarded-For` is honored only when the immediate peer is listed in `TRUSTED_PROXIES`; otherwise it is ignored.
+- Rate-limit buckets and in-memory repositories are bounded; stale buckets are removed and repository entries use LRU eviction.
+- A stricter per-minute limit applies to plan and assistant routes.
+- Errors use a uniform envelope and never include stack traces, secrets or raw provider credentials. Groq failures are reduced to safe reason codes such as `LLM_TIMEOUT`, `LLM_CONNECTION_ERROR` or `LLM_429`.
+- Request IDs are attached to responses and logs; tokens are not logged.
+
+## Data handling
+
+- Demo mode uses in-memory repositories; data disappears on restart.
+- Production MongoDB collections use TTL indexes for snapshots, plans, pledges and narration cache. Household rows expire after 180 days of inactivity.
+- LLM prompts contain only the validated plan bundle and provider metadata, never tokens or household identifiers.
+
+## Residual risks
+
+- MongoDB Atlas and Groq were not verified because credentials were unavailable.
+- Rate-limit counters are process-local in this prototype; a multi-instance deployment needs shared storage.
+- Trusted proxy IPs must be configured correctly; an untrusted client cannot spoof `X-Forwarded-For`, but a misconfigured deployment can.
+- Session storage protects against long-lived browser persistence but not against a compromised active tab.
+- The application does not implement full account recovery; losing the one-time token means creating a new household.

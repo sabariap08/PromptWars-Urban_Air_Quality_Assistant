@@ -1,0 +1,93 @@
+{
+  "label": "CPCB-style AQI, indicative (modeled)",
+  "reviewed": "2026-11-27",
+  "source_urls": [
+    "https://cpcb.gov.in/upload/national-air-quality-index/About_AQI.pdf",
+    "https://cpcb.nic.in/upload/NAAQS_2019.pdf",
+    "https://app.cpcbccr.com/ccr_docs/How_AQI_Calculated.pdf"
+  ],
+  "note": "Breakpoints transcribed from CPCB National AQI documents. Input values here are modeled forecasts, so the result is indicative and not an official measured AQI. Values in the final open-ended band are saturated at the Severe maximum, not extrapolated: PM2.5 above 250 ug/m3 yields AQI 401, and no higher AQI is claimed.",
+  "categories": [
+    { "name": "Good", "min": 0, "max": 50, "code": "good" },
+    { "name": "Satisfactory", "min": 51, "max": 100, "code": "satisfactory" },
+    { "name": "Moderately Polluted", "min": 101, "max": 200, "code": "moderate" },
+    { "name": "Poor", "min": 201, "max": 300, "code": "poor" },
+    { "name": "Very Poor", "min": 301, "max": 400, "code": "very_poor" },
+    { "name": "Severe", "min": 401, "max": 500, "code": "severe" }
+  ],
+  "pollutants": {
+    "pm2_5": {
+      "averaging_hours": 24,
+      "unit": "ug/m3",
+      "bands": [
+        { "aqi_low": 0, "aqi_high": 50, "conc_low": 0, "conc_high": 30 },
+        { "aqi_low": 51, "aqi_high": 100, "conc_low": 31, "conc_high": 60 },
+        { "aqi_low": 101, "aqi_high": 200, "conc_low": 61, "conc_high": 90 },
+        { "aqi_low": 201, "aqi_high": 300, "conc_low": 91, "conc_high": 120 },
+        { "aqi_low": 301, "aqi_high": 400, "conc_low": 121, "conc_high": 250 },
+        { "aqi_low": 401, "aqi_high": 500, "conc_low": 250, "conc_high": null }
+      ]
+    },
+    "pm10": {
+      "averaging_hours": 24,
+      "unit": "ug/m3",
+      "bands": [
+        { "aqi_low": 0, "aqi_high": 50, "conc_low": 0, "conc_high": 50 },
+        { "aqi_low": 51, "aqi_high": 100, "conc_low": 51, "conc_high": 100 },
+        { "aqi_low": 101, "aqi_high": 200, "conc_low": 101, "conc_high": 250 },
+        { "aqi_low": 201, "aqi_high": 300, "conc_low": 251, "conc_high": 350 },
+        { "aqi_low": 301, "aqi_high": 400, "conc_low": 351, "conc_high": 430 },
+        { "aqi_low": 401, "aqi_high": 500, "conc_low": 430, "conc_high": null }
+      ]
+    },
+    "nitrogen_dioxide": {
+      "averaging_hours": 24,
+      "unit": "ug/m3",
+      "bands": [
+        { "aqi_low": 0, "aqi_high": 50, "conc_low": 0, "conc_high": 40 },
+        { "aqi_low": 51, "aqi_high": 100, "conc_low": 41, "conc_high": 80 },
+        { "aqi_low": 101, "aqi_high": 200, "conc_low": 81, "conc_high": 180 },
+        { "aqi_low": 201, "aqi_high": 300, "conc_low": 181, "conc_high": 280 },
+        { "aqi_low": 301, "aqi_high": 400, "conc_low": 281, "conc_high": 400 },
+        { "aqi_low": 401, "aqi_high": 500, "conc_low": 400, "conc_high": null }
+      ]
+    },
+    "sulphur_dioxide": {
+      "averaging_hours": 24,
+      "unit": "ug/m3",
+      "bands": [
+        { "aqi_low": 0, "aqi_high": 50, "conc_low": 0, "conc_high": 40 },
+        { "aqi_low": 51, "aqi_high": 100, "conc_low": 41, "conc_high": 80 },
+        { "aqi_low": 101, "aqi_high": 200, "conc_low": 81, "conc_high": 380 },
+        { "aqi_low": 201, "aqi_high": 300, "conc_low": 381, "conc_high": 800 },
+        { "aqi_low": 301, "aqi_high": 400, "conc_low": 801, "conc_high": 1600 },
+        { "aqi_low": 401, "aqi_high": 500, "conc_low": 1600, "conc_high": null }
+      ]
+    },
+    "ozone": {
+      "averaging_hours": 8,
+      "unit": "ug/m3",
+      "bands": [
+        { "aqi_low": 0, "aqi_high": 50, "conc_low": 0, "conc_high": 50 },
+        { "aqi_low": 51, "aqi_high": 100, "conc_low": 51, "conc_high": 100 },
+        { "aqi_low": 101, "aqi_high": 200, "conc_low": 101, "conc_high": 168 },
+        { "aqi_low": 201, "aqi_high": 300, "conc_low": 169, "conc_high": 208 },
+        { "aqi_low": 301, "aqi_high": 400, "conc_low": 209, "conc_high": 748 },
+        { "aqi_low": 401, "aqi_high": 500, "conc_low": 748, "conc_high": null }
+      ]
+    },
+    "carbon_monoxide": {
+      "averaging_hours": 8,
+      "unit": "mg/m3",
+      "conversion": "ug/m3 divided by 1000",
+      "bands": [
+        { "aqi_low": 0, "aqi_high": 50, "conc_low": 0, "conc_high": 1 },
+        { "aqi_low": 51, "aqi_high": 100, "conc_low": 1.1, "conc_high": 2 },
+        { "aqi_low": 101, "aqi_high": 200, "conc_low": 2.1, "conc_high": 10 },
+        { "aqi_low": 201, "aqi_high": 300, "conc_low": 10.1, "conc_high": 17 },
+        { "aqi_low": 301, "aqi_high": 400, "conc_low": 17.1, "conc_high": 34 },
+        { "aqi_low": 401, "aqi_high": 500, "conc_low": 34, "conc_high": null }
+      ]
+    }
+  }
+}

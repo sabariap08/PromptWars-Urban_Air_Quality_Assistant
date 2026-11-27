@@ -1,0 +1,80 @@
+"""Narration orchestration: one bounded call, strict validation, TTL cache, fallback."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from groq import APIConnectionError, APITimeoutError
+
+from app.core.cache import stable_hash
+from app.core.config import Settings
+from app.repositories.interfaces import NarrationRepository
+from app.services.data_store import banned_claims
+from app.services.llm.contracts import AnalysisBundle, NarrationOutput
+from app.services.llm.fallback import fallback_narration
+from app.services.llm.groq_client import LLMClient, reason_code
+from app.services.llm.prompts import (
+    NARRATOR_SYSTEM,
+    PROMPT_VERSION,
+    narration_user_prompt,
+)
+from app.services.llm.validation import validate_narration
+
+
+class NarrationService:
+    def __init__(
+        self,
+        repository: NarrationRepository,
+        config: Settings,
+        client: LLMClient | None = None,
+    ) -> None:
+        self.repository = repository
+        self.config = config
+        self.client = client
+
+    async def narrate(self, bundle: AnalysisBundle) -> tuple[NarrationOutput, str, str | None]:
+        key = stable_hash(
+            {
+                "bundle": bundle.model_dump(mode="json"),
+                "model": self.config.groq_model,
+                "prompt_version": PROMPT_VERSION,
+            }
+        )
+        cached = await self.repository.get(key)
+        if cached:
+            output = NarrationOutput.model_validate(cached["output"])
+            return output, str(cached["mode"]), cached.get("reason_code")
+        if self.client is None:
+            return await self._result(key, fallback_narration(bundle), "fallback", "NO_AI", True)
+        try:
+            raw = await self.client.complete(NARRATOR_SYSTEM, narration_user_prompt(bundle))
+        except (RuntimeError, APITimeoutError, APIConnectionError, TimeoutError) as exc:
+            error_reason = reason_code(exc)
+            return await self._result(
+                key, fallback_narration(bundle), "fallback", error_reason, False
+            )
+        validated, validation_reason = validate_narration(
+            raw, bundle, banned_claims()["banned_phrases"]
+        )
+        if validated is None:
+            return await self._result(
+                key, fallback_narration(bundle), "fallback", validation_reason, False
+            )
+        return await self._result(key, validated, "ai", None, True)
+
+    async def _result(
+        self,
+        key: str,
+        output: NarrationOutput,
+        mode: str,
+        reason: str | None,
+        cache: bool,
+    ) -> tuple[NarrationOutput, str, str | None]:
+        if cache:
+            payload: dict[str, Any] = {
+                "output": output.model_dump(mode="json"),
+                "mode": mode,
+                "reason_code": reason,
+            }
+            await self.repository.put(key, payload, self.config.narration_ttl_seconds)
+        return output, mode, reason

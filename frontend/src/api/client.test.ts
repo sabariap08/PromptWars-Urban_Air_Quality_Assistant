@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPlan, getStatus } from './client'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+describe('api client', () => {
+  it('sends the one-time bearer token only for private requests', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'plan-1' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await createPlan('h-1', 'secret-token', 'short')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/v1/households/h-1/plan')
+    expect(new Headers(options.headers).get('Authorization')).toBe('Bearer secret-token')
+    expect(JSON.parse(String(options.body))).toEqual({ user_note: 'short' })
+  })
+
+  it('preserves the backend error code in a typed error', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ error: { code: 'NO_PLAN', message: 'Generate a plan first' } }, 409),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getStatus()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 409,
+      code: 'NO_PLAN',
+    })
+  })
+
+  it('maps abort/timeout failures to a friendly timeout error', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn((_url: string, options?: RequestInit) => {
+      const signal = options?.signal
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'))
+        })
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const pending = getStatus()
+    const assertion = expect(pending).rejects.toMatchObject({
+      name: 'ApiError',
+      code: 'REQUEST_TIMEOUT',
+    })
+    await vi.advanceTimersByTimeAsync(15_000)
+    await assertion
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

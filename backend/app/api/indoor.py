@@ -1,0 +1,20 @@
+"""Indoor audit route."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+
+from app.api.deps import Services, get_services
+from app.schemas.api import IndoorAuditOut, IndoorAuditRequest
+
+router = APIRouter(prefix="/indoor", tags=["indoor"])
+
+
+@router.post("/audit", response_model=IndoorAuditOut)
+async def audit(
+    payload: IndoorAuditRequest, services: Services = Depends(get_services)
+) -> IndoorAuditOut:
+    result = await services.indoor.audit(
+        payload.housing.model_dump(), payload.lat, payload.lon, payload.timezone
+    )
+    return IndoorAuditOut.model_validate(result)

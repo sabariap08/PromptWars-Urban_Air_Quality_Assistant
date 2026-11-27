@@ -1,0 +1,16 @@
+{
+  "label": "Indicative passenger transport CO2e factors",
+  "reviewed": "2026-11-27",
+  "unit": "g CO2e per passenger-kilometre",
+  "source": "Illustrative synthesis of commonly published passenger transport factors; not a lifecycle assessment. Verify against a local inventory before operational use.",
+  "indicative": true,
+  "modes": {
+    "walk": { "low": 0, "high": 0, "speed_kmh": 5 },
+    "cycle": { "low": 0, "high": 0, "speed_kmh": 14 },
+    "two_wheeler": { "low": 45, "high": 70, "speed_kmh": 30, "default_occupancy": 1 },
+    "car": { "low": 120, "high": 220, "speed_kmh": 28, "default_occupancy": 2 },
+    "auto_rickshaw": { "low": 90, "high": 150, "speed_kmh": 22, "default_occupancy": 1 },
+    "bus": { "low": 40, "high": 80, "speed_kmh": 18, "default_occupancy": 30 },
+    "metro": { "low": 20, "high": 50, "speed_kmh": 30, "default_occupancy": 40 }
+  }
+}
