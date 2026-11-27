@@ -17,15 +17,25 @@ from app.core.errors import envelope
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    def content_security_policy(self, request: Request) -> str:
+        if request.url.path in {"/docs", "/redoc"}:
+            return (
+                "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "img-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self'; "
+                "frame-ancestors 'none'"
+            )
+        return (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+        )
+
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
-        )
+        response.headers["Content-Security-Policy"] = self.content_security_policy(request)
         return response
 
 

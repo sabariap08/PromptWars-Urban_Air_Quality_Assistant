@@ -28,7 +28,7 @@ python -m pip install -e ".[dev]"
 python -m uvicorn app.main:app --reload
 ```
 
-The backend root redirects to `/docs`; API endpoints are under `/api/v1`.
+The backend root redirects to `/docs`; `/api/v1` returns API links; API endpoints are under `/api/v1`.
 
 Frontend, in a second terminal:
 

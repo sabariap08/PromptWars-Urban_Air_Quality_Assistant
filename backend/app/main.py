@@ -60,6 +60,15 @@ def create_app(config: Settings = settings) -> FastAPI:
     async def favicon() -> Response:
         return Response(status_code=204)
 
+    @app.get("/api/v1", include_in_schema=False)
+    async def api_base() -> dict[str, str]:
+        return {
+            "name": "Urban Air Quality Assistant API",
+            "docs": "/docs",
+            "health": "/api/v1/health",
+            "status": "/api/v1/status",
+        }
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,

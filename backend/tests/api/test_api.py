@@ -37,6 +37,29 @@ def test_favicon_has_no_content(client: TestClient) -> None:
     assert client.get("/favicon.ico").status_code == 204
 
 
+def test_api_base_returns_links(client: TestClient) -> None:
+    response = client.get("/api/v1")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["docs"] == "/docs"
+    assert body["health"] == "/api/v1/health"
+    assert body["status"] == "/api/v1/status"
+
+
+def test_docs_csp_allows_swagger_ui_assets(client: TestClient) -> None:
+    response = client.get("/docs")
+    assert response.status_code == 200
+    csp = response.headers["content-security-policy"]
+    assert "cdn.jsdelivr.net" in csp
+    assert "'unsafe-inline'" in csp
+
+
+def test_regular_api_csp_stays_strict(client: TestClient) -> None:
+    csp = client.get("/api/v1/health").headers["content-security-policy"]
+    assert "cdn.jsdelivr.net" not in csp
+    assert "script-src 'self'" in csp
+
+
 def test_health_and_status(client: TestClient) -> None:
     assert client.get("/api/v1/health").json()["status"] == "ok"
     status = client.get("/api/v1/status").json()
