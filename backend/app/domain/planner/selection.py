@@ -1,0 +1,143 @@
+"""Routine selection and plan assembly."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from app.domain.models import HourPoint, ShiftDecision
+from app.domain.numeric import round_significant
+from app.domain.time_windows import format_local
+
+from .candidates import scored_candidates
+from .scoring import (
+    action_for,
+    exposure_for,
+    member_label,
+    pm_category,
+    sensitivity_key,
+    split_future,
+    uncertainty_for,
+    zone_for,
+)
+
+_Candidate = tuple[str, datetime, float]
+
+
+def _select(scored: list[_Candidate], usual: str) -> tuple[_Candidate, _Candidate]:
+    best = min(scored, key=lambda item: item[2])
+    usual_item = next(item for item in scored if item[0] == usual)
+    return best, usual_item
+
+
+def _improvement(usual_mean: float, best_mean: float, uncertainty: float) -> float:
+    usual_score = usual_mean * (1 + uncertainty)
+    best_score = best_mean * (1 + uncertainty)
+    return (usual_score - best_score) / usual_score if usual_score else 0.0
+
+
+def _decision(
+    routine: dict[str, Any],
+    member: dict[str, Any],
+    zone: ZoneInfo,
+    best: _Candidate,
+    usual: _Candidate,
+    action: str,
+    reason: str,
+    improvement: float,
+    category: str,
+    uncertainty: float,
+    sensitivity: str,
+    assumptions: dict[str, Any],
+) -> ShiftDecision:
+    usual_exp = exposure_for(routine, usual[2], assumptions, sensitivity)
+    best_exp = exposure_for(routine, best[2], assumptions, sensitivity)
+    chosen = best[1] if action == "shift" else usual[1]
+    return ShiftDecision(
+        routine_id=str(routine["id"]),
+        member_id=str(member["id"]),
+        member_label=member_label(member),
+        activity=str(routine["activity"]),
+        action=action,
+        usual_start=usual[0],
+        suggested_start=best[0] if action == "shift" else usual[0],
+        suggested_start_local=format_local(chosen, zone),
+        usual_exposure=usual_exp,
+        best_exposure=best_exp if action == "shift" else usual_exp,
+        improvement=round_significant(improvement),
+        reason=reason,
+        uncertainty=round_significant(uncertainty),
+        peak_category=category,
+    )
+
+
+def plan_routine(
+    routine: dict[str, Any],
+    member: dict[str, Any],
+    hours: Sequence[HourPoint],
+    breakpoints: dict[str, Any],
+    assumptions: dict[str, Any],
+    completeness: float,
+    min_improvement: float,
+    now: datetime | None = None,
+    timezone: str | ZoneInfo | None = None,
+) -> ShiftDecision:
+    """Evaluate future 30-minute candidates using whole-duration means and lead penalties."""
+    zone = zone_for(timezone)
+    current, future = split_future(hours, now, zone)
+    scored = scored_candidates(routine, future, current, zone)
+    usual = str(routine.get("usual_start", routine["window_start"]))
+    best, usual_item = _select(scored, usual)
+    sensitivity = sensitivity_key(member)
+    lead_hours = max(0.0, (best[1] - current).total_seconds() / 3600)
+    uncertainty = uncertainty_for(future, assumptions, completeness, sensitivity, lead_hours)
+    improvement = _improvement(usual_item[2], best[2], uncertainty)
+    category = pm_category(best[2], breakpoints)
+    action, reason = action_for(improvement, uncertainty, category, member, min_improvement)
+    return _decision(
+        routine,
+        member,
+        zone,
+        best,
+        usual_item,
+        action,
+        reason,
+        improvement,
+        category,
+        uncertainty,
+        sensitivity,
+        assumptions,
+    )
+
+
+def plan_routines(
+    routines: Sequence[dict[str, Any]],
+    members: Sequence[dict[str, Any]],
+    hours: Sequence[HourPoint],
+    breakpoints: dict[str, Any],
+    assumptions: dict[str, Any],
+    completeness: float,
+    min_improvement: float,
+    now: datetime | None = None,
+    timezone: str | ZoneInfo | None = None,
+) -> list[ShiftDecision]:
+    member_map = {str(member["id"]): member for member in members}
+    return [
+        plan_routine(
+            routine,
+            member_map.get(
+                str(routine["member_id"]), {"id": routine["member_id"], "age_band": "adult"}
+            ),
+            hours,
+            breakpoints,
+            assumptions,
+            completeness,
+            min_improvement,
+            now,
+            timezone,
+        )
+        for routine in routines
+        if routine.get("flexible", True)
+    ]
