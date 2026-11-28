@@ -46,18 +46,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await services.http_client.aclose()
 
 
-def create_app(config: Settings = settings) -> FastAPI:
-    """Build the FastAPI app with middleware, error handlers, and v1 routers."""
-    configure_logging()
-    app = FastAPI(
-        title="Urban Air Quality Assistant API",
-        version="1.0.0",
-        description="Household decision planning for winter smog and urban air pollution.",
-        lifespan=lifespan,
-    )
-    app.state.config = config
-    app.state.startup_warning = ""
-    origins = config.origins
+def _register_meta_routes(app: FastAPI) -> None:
+    """Register the root redirect, favicon, and API base-path links."""
 
     @app.get("/", include_in_schema=False)
     async def root() -> RedirectResponse:
@@ -79,6 +69,10 @@ def create_app(config: Settings = settings) -> FastAPI:
             "status": "/api/v1/status",
         }
 
+
+def _add_middleware(app: FastAPI, config: Settings) -> None:
+    """Install CORS, security-header, rate-limit, and request-id middleware."""
+    origins = config.origins
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -93,8 +87,10 @@ def create_app(config: Settings = settings) -> FastAPI:
         trusted_proxies=config.trusted_proxy_ips,
     )
     app.add_middleware(RequestIdMiddleware)
-    install_rate_limiting(app)
-    install_error_handlers(app)
+
+
+def _include_routers(app: FastAPI) -> None:
+    """Register the v1 API routers in their documented order."""
     for router in (
         health.router,
         locations.router,
@@ -105,6 +101,24 @@ def create_app(config: Settings = settings) -> FastAPI:
         community.router,
     ):
         app.include_router(router, prefix="/api/v1")
+
+
+def create_app(config: Settings = settings) -> FastAPI:
+    """Build the FastAPI app with middleware, error handlers, and v1 routers."""
+    configure_logging()
+    app = FastAPI(
+        title="Urban Air Quality Assistant API",
+        version="1.0.0",
+        description="Household decision planning for winter smog and urban air pollution.",
+        lifespan=lifespan,
+    )
+    app.state.config = config
+    app.state.startup_warning = ""
+    _register_meta_routes(app)
+    _add_middleware(app, config)
+    install_rate_limiting(app)
+    install_error_handlers(app)
+    _include_routers(app)
     return app
 
 

@@ -16,6 +16,24 @@ from app.schemas.api import ForecastOut, HourOut
 router = APIRouter(prefix="/air", tags=["air"])
 
 
+def _response_data(payload: dict[str, object], config: Settings) -> dict[str, object]:
+    """Add staleness, confidence, and validated hour rows to a forecast payload."""
+    fetched = datetime.fromisoformat(cast(str, payload["fetched_at"]))
+    age = (datetime.now(UTC) - fetched).total_seconds() / 60
+    aqi = cast(dict[str, object], payload["aqi"])
+    low_confidence = (
+        cast(float, payload["completeness"]) < config.min_completeness or aqi["value"] is None
+    )
+    return {
+        **payload,
+        "stale": age > config.forecast_ttl_seconds / 60,
+        "data_age_minutes": round(age, 1),
+        "now_label": payload["fetched_at"],
+        "low_confidence": low_confidence,
+        "hours": [HourOut.model_validate(hour) for hour in cast(list[object], payload["hours"])],
+    }
+
+
 @router.get("/forecast", response_model=ForecastOut)
 async def forecast(
     lat: float = Query(ge=-90, le=90),
@@ -33,18 +51,4 @@ async def forecast(
     if warning:
         raise ApiError(422, "VALIDATION_ERROR", warning)
     payload = await services.air.get_forecast(lat, lon, timezone=timezone)
-    fetched = datetime.fromisoformat(cast(str, payload["fetched_at"]))
-    age = (datetime.now(UTC) - fetched).total_seconds() / 60
-    aqi = cast(dict[str, object], payload["aqi"])
-    low_confidence = (
-        cast(float, payload["completeness"]) < config.min_completeness or aqi["value"] is None
-    )
-    data: dict[str, object] = {
-        **payload,
-        "stale": age > config.forecast_ttl_seconds / 60,
-        "data_age_minutes": round(age, 1),
-        "now_label": payload["fetched_at"],
-        "low_confidence": low_confidence,
-        "hours": [HourOut.model_validate(hour) for hour in cast(list[object], payload["hours"])],
-    }
-    return ForecastOut.model_validate(data)
+    return ForecastOut.model_validate(_response_data(payload, config))

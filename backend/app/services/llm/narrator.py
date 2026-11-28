@@ -35,37 +35,46 @@ class NarrationService:
         self.config = config
         self.client = client
 
-    async def narrate(self, bundle: AnalysisBundle) -> tuple[NarrationOutput, str, str | None]:
-        """Return narration, mode, and reason code for a strict analysis bundle.
-
-        Cached output is reused when still valid; invalid model output falls back safely.
-        """
-        key = stable_hash(
+    def _key(self, bundle: AnalysisBundle) -> str:
+        """Return the stable cache key for a bundle, model, and prompt version."""
+        return stable_hash(
             {
                 "bundle": bundle.model_dump(mode="json"),
                 "model": self.config.groq_model,
                 "prompt_version": PROMPT_VERSION,
             }
         )
+
+    async def _cached(self, cached: dict[str, object]) -> tuple[NarrationOutput, str, str | None]:
+        """Return a validated narration result read from the cache."""
+        output = NarrationOutput.model_validate(cached["output"])
+        return output, str(cached["mode"]), cast(str | None, cached.get("reason_code"))
+
+    async def _fallback(
+        self, key: str, bundle: AnalysisBundle, reason: str | None, cache: bool
+    ) -> tuple[NarrationOutput, str, str | None]:
+        """Return a safe fallback narration, caching it only when requested."""
+        return await self._result(key, fallback_narration(bundle), "fallback", reason, cache)
+
+    async def narrate(self, bundle: AnalysisBundle) -> tuple[NarrationOutput, str, str | None]:
+        """Return narration, mode, and reason code for a strict analysis bundle.
+
+        Cached output is reused when still valid; invalid model output falls back safely.
+        """
+        key = self._key(bundle)
         cached = await self.repository.get(key)
         if cached:
-            output = NarrationOutput.model_validate(cached["output"])
-            return output, str(cached["mode"]), cast(str | None, cached.get("reason_code"))
+            return await self._cached(cached)
         if self.client is None:
-            return await self._result(key, fallback_narration(bundle), "fallback", "NO_AI", True)
+            return await self._fallback(key, bundle, "NO_AI", True)
         try:
             raw = await self.client.complete(NARRATOR_SYSTEM, narration_user_prompt(bundle))
         except (RuntimeError, APITimeoutError, APIConnectionError, TimeoutError) as exc:
-            error_reason = reason_code(exc)
-            return await self._result(
-                key, fallback_narration(bundle), "fallback", error_reason, False
-            )
+            return await self._fallback(key, bundle, reason_code(exc), False)
         claims = cast(list[str], banned_claims()["banned_phrases"])
         validated, validation_reason = validate_narration(raw, bundle, claims)
         if validated is None:
-            return await self._result(
-                key, fallback_narration(bundle), "fallback", validation_reason, False
-            )
+            return await self._fallback(key, bundle, validation_reason, False)
         return await self._result(key, validated, "ai", None, True)
 
     async def _result(

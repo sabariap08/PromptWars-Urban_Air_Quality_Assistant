@@ -10,9 +10,27 @@ from app.api.deps import Services, get_services, require_auth
 from app.core.errors import ApiError
 from app.core.rate_limit import enforce_llm_limit
 from app.schemas.api import AskOut, AskRequest, PlanOut, PlanRequest, SimulateOut, SimulateRequest
+from app.services.llm.contracts import AnalysisBundle
 from app.services.plan import build_bundle
 
 router = APIRouter(prefix="/households", tags=["planning"])
+
+
+async def _latest_bundle(
+    services: Services, household: dict[str, object], household_id: str
+) -> AnalysisBundle:
+    """Build an analysis bundle from a household's newest plan and fresh forecast."""
+    plans = await services.repositories.plans.list_for_household(household_id, limit=1)
+    if not plans:
+        raise ApiError(409, "NO_PLAN", "Generate a plan before asking a question")
+    location = cast(dict[str, object], household["location"])
+    forecast = await services.air.get_forecast(
+        cast(float, location["lat"]),
+        cast(float, location["lon"]),
+        timezone=cast(str | None, location.get("timezone")),
+    )
+    recommendations = cast(list[dict[str, object]], plans[0]["recommendations"])
+    return build_bundle(household, forecast, recommendations, "")
 
 
 @router.post("/{household_id}/plan", response_model=PlanOut)
@@ -73,17 +91,7 @@ async def ask(
 
     """
     household = await require_auth(household_id, services, authorization)
-    plans = await services.repositories.plans.list_for_household(household_id, limit=1)
-    if not plans:
-        raise ApiError(409, "NO_PLAN", "Generate a plan before asking a question")
-    location = cast(dict[str, object], household["location"])
-    forecast = await services.air.get_forecast(
-        cast(float, location["lat"]),
-        cast(float, location["lon"]),
-        timezone=cast(str | None, location.get("timezone")),
-    )
-    recommendations = cast(list[dict[str, object]], plans[0]["recommendations"])
-    bundle = build_bundle(household, forecast, recommendations, "")
+    bundle = await _latest_bundle(services, household, household_id)
     answer, mode = await services.assistant.ask(payload.question, bundle)
     return AskOut(
         answer=answer.answer,

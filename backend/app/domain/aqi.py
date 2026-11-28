@@ -8,9 +8,20 @@ from datetime import datetime
 from typing import cast
 from zoneinfo import ZoneInfo
 
+from app.domain._aqi_windows import _window_end, _window_label
 from app.domain.models import AqiOutlook, AqiResult, HourPoint
 from app.domain.numeric import clamp
-from app.domain.time_windows import as_utc, format_clock, resolve_timezone, split_windows
+from app.domain.time_windows import format_clock, resolve_timezone, split_windows
+
+__all__ = [
+    "AqiOutlook",
+    "AqiResult",
+    "category_for",
+    "compute_cpcb_style_aqi",
+    "interpolate",
+    "tail_mean",
+    "uses_open_band",
+]
 
 POLLUTANT_KEYS = {
     "pm2_5": "pm2_5",
@@ -114,15 +125,6 @@ def _score(
     return value, name, code, dominant, sub_indices, reasons
 
 
-def _window_label(
-    hours: Sequence[HourPoint], zone: ZoneInfo, prefix: str, end_moment: datetime | None = None
-) -> str:
-    moment = end_moment if end_moment is not None else (hours[-1].timestamp if hours else None)
-    if moment is None:
-        return f"{prefix} unavailable"
-    return f"{prefix} to {format_clock(moment, zone)}"
-
-
 def _outlook(
     future: Sequence[HourPoint], breakpoints: dict[str, object], zone: ZoneInfo
 ) -> AqiOutlook | None:
@@ -157,14 +159,6 @@ def _window_and_outlook(
         if include_outlook:
             outlook = _outlook(future, breakpoints, zone)
     return window, outlook
-
-
-def _window_end(
-    window: Sequence[HourPoint], now: datetime | None, zone: ZoneInfo
-) -> datetime | None:
-    if now is not None:
-        return as_utc(now).astimezone(zone).replace(minute=0, second=0, microsecond=0)
-    return window[-1].timestamp if window else None
 
 
 def compute_cpcb_style_aqi(

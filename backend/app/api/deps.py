@@ -40,6 +40,42 @@ class Services:
     mongo_client: MongoRepositories | None = None
 
 
+def _build_repositories(config: Settings) -> tuple[Repositories, MongoRepositories | None]:
+    """Choose Mongo or memory repositories for one application lifespan.
+
+    Args:
+        config: Runtime settings selecting the repository backend.
+
+    Returns:
+        The active repositories and an optional Mongo client to manage at shutdown.
+
+    """
+    repositories = cast(Repositories, MemoryRepositories())
+    mongo: MongoRepositories | None = None
+    if config.mongo_enabled and config.mongodb_uri:
+        mongo = MongoRepositories(config.mongodb_uri, config.mongodb_db)
+        repositories = cast(Repositories, mongo)
+    return repositories, mongo
+
+
+def _build_llm_client(config: Settings) -> LLMClient | None:
+    """Create the Groq client when enabled, tolerating construction failures.
+
+    Args:
+        config: Runtime settings controlling AI availability.
+
+    Returns:
+        A Groq client, or None when AI is disabled or setup fails.
+
+    """
+    if not config.ai_enabled:
+        return None
+    try:
+        return GroqLLMClient(config)
+    except RuntimeError:
+        return None
+
+
 def create_services(config: Settings) -> Services:
     """Build the service container for one application lifespan.
 
@@ -53,19 +89,10 @@ def create_services(config: Settings) -> Services:
         RuntimeError: Propagated only if the Groq client fails outside its handled path.
 
     """
-    repositories = cast(Repositories, MemoryRepositories())
-    mongo: MongoRepositories | None = None
-    if config.mongo_enabled and config.mongodb_uri:
-        mongo = MongoRepositories(config.mongodb_uri, config.mongodb_db)
-        repositories = cast(Repositories, mongo)
+    repositories, mongo = _build_repositories(config)
     http_client = httpx.AsyncClient()
     air = AirQualityService(repositories, config, http_client)
-    client: LLMClient | None = None
-    if config.ai_enabled:
-        try:
-            client = GroqLLMClient(config)
-        except RuntimeError:
-            client = None
+    client = _build_llm_client(config)
     narrator = NarrationService(repositories.narrations, config, client)
     return Services(
         repositories=repositories,
