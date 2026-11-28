@@ -42,7 +42,7 @@ def fallback_narration(bundle: AnalysisBundle) -> NarrationOutput:
     )
 
 
-def fallback_answer(bundle: AnalysisBundle, question: str) -> AskOutput:
+def fallback_answer(bundle: AnalysisBundle, _question: str) -> AskOutput:
     """Build a deterministic answer from the highest-ranked plan item."""
     first = bundle.items[0] if bundle.items else None
     answer = (

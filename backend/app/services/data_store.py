@@ -10,6 +10,19 @@ from typing import cast
 from app.core.json_types import JsonObject
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+JSON_OBJECT_ERROR = "must contain a JSON object"
+
+
+def _json_object_error(filename: str) -> TypeError:
+    """Return a typed error describing a non-object JSON document.
+
+    Args:
+        filename: Name of the bundled data file being loaded.
+
+    Returns:
+        A TypeError with the filename and expected JSON shape.
+    """
+    return TypeError(f"{filename} {JSON_OBJECT_ERROR}")
 
 
 @lru_cache(maxsize=16)
@@ -17,12 +30,12 @@ def load_json(filename: str) -> JsonObject:
     """Load and cache a JSON object from the bundled data directory.
 
     Raises:
-        ValueError: If the file does not contain a JSON object.
+        TypeError: If the file does not contain a JSON object.
 
     """
     payload = json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError(f"{filename} must contain a JSON object")
+        raise _json_object_error(filename)
     return cast(JsonObject, payload)
 
 

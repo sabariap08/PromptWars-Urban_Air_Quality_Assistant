@@ -46,10 +46,10 @@ for _repository_class in (
 
 __all__ = [
     "DAY_SECONDS",
-    "Document",
     "PLAN_TTL_SECONDS",
     "PLEDGE_TTL_SECONDS",
     "SNAPSHOT_TTL_SECONDS",
+    "Document",
     "MongoHouseholds",
     "MongoNarrations",
     "MongoPlans",

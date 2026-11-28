@@ -57,7 +57,7 @@ class AssistantService:
         except RuntimeError:
             return fallback_answer(bundle, clean), "fallback"
         claims = cast(list[str], banned_claims()["banned_phrases"])
-        output, reason = validate_ask(raw, bundle, claims)
+        output, _reason = validate_ask(raw, bundle, claims)
         if output is None:
             return fallback_answer(bundle, clean), "fallback"
         return output, "ai"

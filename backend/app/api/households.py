@@ -14,6 +14,7 @@ from app.domain.time_windows import resolve_timezone
 from app.schemas.api import HouseholdCreate, HouseholdOut
 
 router = APIRouter(prefix="/households", tags=["households"])
+UPDATE_FAILED = "household update failed"
 
 
 def now() -> str:
@@ -112,5 +113,5 @@ async def replace_household(
     }
     result = await services.repositories.households.update(household_id, updated)
     if result is None:
-        raise RuntimeError("household update failed")
+        raise RuntimeError(UPDATE_FAILED)
     return as_out(result)

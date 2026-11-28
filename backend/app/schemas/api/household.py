@@ -17,6 +17,12 @@ from app.schemas.api.common import (
     valid_timezone,
 )
 
+MAX_ROUTINES_PER_MEMBER = 8
+TIME_ERROR = "use HH:MM"
+COMMUNITY_CODE_ERROR = "community code must be 4-24 letters, numbers, _ or -"
+UNKNOWN_MEMBER_ERROR = "routine references an unknown member"
+ROUTINE_LIMIT_ERROR = "at most 8 routines per member"
+
 
 class Member(StrictModel):
     """Validate a household member identifier, age band, and sensitivity flag."""
@@ -57,7 +63,7 @@ class Routine(StrictModel):
 
         """
         if not TIME_PATTERN.fullmatch(value):
-            raise ValueError("use HH:MM")
+            raise ValueError(TIME_ERROR)
         return value
 
 
@@ -128,7 +134,7 @@ class HouseholdCreate(StrictModel):
 
         """
         if value is not None and not COMMUNITY_CODE.fullmatch(value):
-            raise ValueError("community code must be 4-24 letters, numbers, _ or -")
+            raise ValueError(COMMUNITY_CODE_ERROR)
         return value
 
     @model_validator(mode="after")
@@ -149,10 +155,10 @@ class HouseholdCreate(StrictModel):
         ids = {member.id for member in self.members}
         for routine in self.routines:
             if routine.member_id not in ids:
-                raise ValueError("routine references an unknown member")
+                raise ValueError(UNKNOWN_MEMBER_ERROR)
             counts[routine.member_id] = counts.get(routine.member_id, 0) + 1
-        if any(count > 8 for count in counts.values()):
-            raise ValueError("at most 8 routines per member")
+        if any(count > MAX_ROUTINES_PER_MEMBER for count in counts.values()):
+            raise ValueError(ROUTINE_LIMIT_ERROR)
         return self
 
 

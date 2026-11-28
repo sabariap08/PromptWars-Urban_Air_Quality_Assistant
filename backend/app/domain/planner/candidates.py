@@ -22,7 +22,7 @@ def clock_to_hours(value: str) -> float:
 
 def _clock(hours: float) -> str:
     total = int(hours) % 24
-    minutes = int(round((hours - int(hours)) * 60))
+    minutes = round((hours - int(hours)) * 60)
     return f"{total:02d}:{minutes:02d}"
 
 

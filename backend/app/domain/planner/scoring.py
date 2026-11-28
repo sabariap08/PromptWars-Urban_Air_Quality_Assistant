@@ -65,7 +65,7 @@ def member_label(member: dict[str, object]) -> str:
 
 
 def uncertainty_for(
-    hours: Sequence[HourPoint],
+    _hours: Sequence[HourPoint],
     assumptions: dict[str, object],
     completeness: float,
     sensitivity: str,

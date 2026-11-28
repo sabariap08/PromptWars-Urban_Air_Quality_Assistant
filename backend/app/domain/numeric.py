@@ -42,7 +42,7 @@ def weighted_window_mean(
     """Fractional-hour mean in O(1) per window when a prefix sum is supplied."""
     end_hour = min(start_hour + duration_hours, len(values))
     first = max(int(start_hour), 0)
-    last = min(int(math.ceil(end_hour)), len(values))
+    last = min(math.ceil(end_hour), len(values))
     if first >= last:
         return 0.0
     cumulative = sums if sums is not None else prefix_sums([v or 0.0 for v in values])

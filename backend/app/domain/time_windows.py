@@ -75,7 +75,7 @@ def next_occurrence(clock: str, now: datetime, zone: ZoneInfo) -> datetime:
     return candidate
 
 
-def hour_offset(hours: Sequence[HourPoint], moment: datetime, zone: ZoneInfo) -> float:
+def hour_offset(hours: Sequence[HourPoint], moment: datetime, _zone: ZoneInfo) -> float:
     """Return non-negative hours from the first forecast hour to ``moment``."""
     if not hours:
         return 0.0

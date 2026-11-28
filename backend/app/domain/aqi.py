@@ -33,6 +33,8 @@ POLLUTANT_KEYS = {
 }
 MIN_HOURS_24H = 16
 MIN_HOURS_8H = 6
+HOURS_24H = 24
+MIN_SUB_INDICES = 3
 OZONE_1H_THRESHOLD = 208.0
 
 
@@ -56,7 +58,7 @@ def interpolate(concentration: float, bands: Sequence[dict[str, object]]) -> int
             if span <= 0:
                 return int(aqi_low)
             fraction = (value - low) / span
-            return int(round(aqi_low + fraction * (cast(float, band["aqi_high"]) - aqi_low)))
+            return round(aqi_low + fraction * (cast(float, band["aqi_high"]) - aqi_low))
     return int(cast(float, bands[-1]["aqi_high"]))
 
 
@@ -83,7 +85,7 @@ def _sub_index(
     reasons: list[str],
 ) -> int | None:
     averaging = int(cast(int, config["averaging_hours"]))
-    minimum = MIN_HOURS_24H if averaging == 24 else MIN_HOURS_8H
+    minimum = MIN_HOURS_24H if averaging == HOURS_24H else MIN_HOURS_8H
     concentration = tail_mean(series, averaging, minimum)
     if concentration is None:
         return None
@@ -115,7 +117,7 @@ def _score(
         if value is not None:
             sub_indices[pollutant] = value
     pm_available = "pm2_5" in sub_indices or "pm10" in sub_indices
-    if len(sub_indices) < 3 or not pm_available:
+    if len(sub_indices) < MIN_SUB_INDICES or not pm_available:
         reasons.append("fewer than three pollutants or no PM2.5/PM10")
         return None, "Unavailable", "unavailable", None, sub_indices, reasons
     dominant, value = max(sub_indices.items(), key=lambda item: item[1])

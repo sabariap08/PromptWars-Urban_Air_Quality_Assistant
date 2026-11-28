@@ -13,6 +13,7 @@ from app.domain.numeric import prefix_sums
 from app.domain.time_windows import as_utc, format_local, resolve_timezone, split_windows
 
 HEURISTIC_LABEL = "Heuristic based on modeled outdoor data; not an indoor measurement."
+MIN_VENTILATION_HOURS = 24
 
 
 def matches_trigger(housing: dict[str, object], trigger: dict[str, object]) -> bool:
@@ -118,7 +119,7 @@ def window_scheduler(
     current = _reference_now(hours, now)
     _, future = split_windows(hours, current, zone)
     values = [point.values.get("pm2_5") for point in future]
-    if len(values) < 24 or any(value is None for value in values):
+    if len(values) < MIN_VENTILATION_HOURS or any(value is None for value in values):
         return None
     numeric = [float(value) for value in values if value is not None]
     mean_pm, index = _best_hour(numeric)

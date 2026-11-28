@@ -7,6 +7,7 @@ import re
 from typing import Protocol
 
 from groq import APIConnectionError, APITimeoutError, AsyncGroq
+from groq.types.chat import ChatCompletionMessageParam
 
 from app.core.config import Settings
 
@@ -14,6 +15,7 @@ RETRYABLE = {429, 500, 502, 503, 504}
 MAX_RETRY_DELAY_SECONDS = 3.0
 DEFAULT_RETRY_DELAY_SECONDS = 1.0
 SAFE_CODE = re.compile(r"[A-Z][A-Z0-9_]{2,63}")
+CONFIG_ERROR = "GROQ_API_KEY and GROQ_MODEL are required"
 _HEADER_INLINE = re.compile(r"retry-after:\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
 
 
@@ -39,6 +41,19 @@ def _retryable(exc: Exception) -> bool:
     return _status(exc) in RETRYABLE or isinstance(
         exc, (APITimeoutError, APIConnectionError, TimeoutError)
     )
+
+
+def _messages(system: str, user: str) -> list[ChatCompletionMessageParam]:
+    """Build Chat Completions messages for a strict JSON-mode request.
+
+    Args:
+        system: System instruction defining the generation contract.
+        user: User prompt containing backend-derived facts.
+
+    Returns:
+        Ordered system and user message dictionaries.
+    """
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def reason_code(exc: Exception) -> str:
@@ -83,7 +98,7 @@ class GroqLLMClient:
 
         """
         if not config.groq_api_key or not config.groq_model:
-            raise RuntimeError("GROQ_API_KEY and GROQ_MODEL are required")
+            raise RuntimeError(CONFIG_ERROR)
         self.model = config.groq_model
         self.config = config
         self._client = AsyncGroq(
@@ -99,28 +114,27 @@ class GroqLLMClient:
             RuntimeError: With a reason code for non-retryable or exhausted failures.
 
         """
+        content: str | None = None
         for attempt in range(2):
             try:
                 response = await self._client.chat.completions.create(
                     model=self.model,
-                    messages=[
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
+                    messages=_messages(system, user),
                     response_format={"type": "json_object"},
                     temperature=0.1,
                     max_tokens=600,
                 )
-                content: str | None = response.choices[0].message.content
-                if not content:
-                    raise RuntimeError("EMPTY_RESPONSE")
-                return content
-            except Exception as exc:
+                content = response.choices[0].message.content
+            except Exception as exc:  # noqa: BLE001  # SDK boundary maps all transport errors
                 if attempt == 0 and _retryable(exc):
                     delay = self._retry_delay(exc, self.config.request_timeout_seconds)
                     await asyncio.sleep(delay)
                     continue
                 raise RuntimeError(reason_code(exc)) from None
+            else:
+                if not content:
+                    raise RuntimeError("EMPTY_RESPONSE")
+                return content
         raise RuntimeError("LLM_EXHAUSTED")
 
     @staticmethod

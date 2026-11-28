@@ -90,8 +90,6 @@ class AirQualityService:
                 fetch_air(lat, lon, self.client, timezone_name),
                 fetch_weather(lat, lon, self.client, timezone_name),
             )
-            self.last_provider_error = None
-            return air, weather, False
         except ProviderError as exc:
             self.last_provider_error = str(exc)
             if self.config.app_env == "production":
@@ -104,6 +102,9 @@ class AirQualityService:
                 cast(dict[str, object], air_weather["weather"]),
                 True,
             )
+        else:
+            self.last_provider_error = None
+            return air, weather, False
 
     def _payload(
         self,

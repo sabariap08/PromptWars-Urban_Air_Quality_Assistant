@@ -115,4 +115,4 @@ class MemoryRepositories:
         return None
 
 
-__all__ = ["Repositories", "MemoryRepositories"]
+__all__ = ["MemoryRepositories", "Repositories"]

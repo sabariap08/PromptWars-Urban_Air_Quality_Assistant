@@ -37,8 +37,25 @@ target-version = "py311"
 cache-dir = "../.cache/ruff"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
-ignore = ["B008"]
+select = [
+  "E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "D", "BLE", "ANN",
+  "S", "PTH", "RUF", "ARG", "ERA", "TRY", "PERF",
+]
+ignore = ["B008", "D203", "D213"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pylint]
+max-args = 10
+max-positional-args = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "ARG", "D", "ERA", "PLC0415", "PLR2004", "RUF059", "S101", "S105", "TRY"]
+"scripts/**" = ["ANN", "ARG", "D", "ERA", "PLR2004", "S", "TRY"]
 
 [tool.mypy]
 python_version = "3.12"

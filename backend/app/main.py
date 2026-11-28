@@ -17,6 +17,8 @@ from app.core.http import SecurityHeadersMiddleware, SlidingWindowLimitMiddlewar
 from app.core.logging import RequestIdMiddleware, configure_logging
 from app.core.rate_limit import install_rate_limiting
 
+MONGO_INDEX_ERROR = "MongoDB indexes could not be created"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -33,7 +35,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await services.mongo_client.create_indexes()
         except Exception as exc:
             if config.app_env == "production":
-                raise RuntimeError("MongoDB indexes could not be created") from exc
+                raise RuntimeError(MONGO_INDEX_ERROR) from exc
             app.state.startup_warning = "MongoDB unavailable; using in-memory demo repositories"
             await services.http_client.aclose()
             services = create_services(

@@ -27,7 +27,7 @@ async def enforce_llm_limit(request: Request) -> None:
         raise ApiError(429, "RATE_LIMITED", "Too many requests; please slow down")
 
 
-async def rate_limit_handler(_: Request, exc: RateLimitExceeded) -> JSONResponse:
+async def rate_limit_handler(_: Request, _exc: RateLimitExceeded) -> JSONResponse:
     """Return a 429 envelope for slowapi rate-limit exceptions."""
     return JSONResponse(
         status_code=429,

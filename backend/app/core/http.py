@@ -15,6 +15,8 @@ from starlette.types import ASGIApp
 from app.core.config import settings
 from app.core.errors import envelope
 
+WINDOW_SECONDS = 60
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Attach conservative security headers to every response."""
@@ -87,7 +89,7 @@ class SlidingWindowLimitMiddleware(BaseHTTPMiddleware):
         """Return a 429 envelope when the client exceeds the window, else call next."""
         now = monotonic()
         bucket = self._bucket(self.client_key(request))
-        while bucket and now - bucket[0] > 60:
+        while bucket and now - bucket[0] > WINDOW_SECONDS:
             bucket.popleft()
         if len(bucket) >= self.limit:
             return JSONResponse(
