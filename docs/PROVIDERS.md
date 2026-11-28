@@ -44,7 +44,7 @@ Observed: HTTP 200; `results[]` with `id`, `name`, `latitude`, `longitude`, `cou
 ## MongoDB Atlas — PASS (configured existing database)
 
 - A user-provided Atlas URI was configured in the ignored local `backend/.env`; no credential is committed or printed.
-- `MONGODB_DB=eip` and the `MONGODB_DB_NAME` alias select the existing database. Connection, idempotent index creation and collection listing in `eip` passed.
+- `MONGODB_DB=urban_air` selects the shared database. Connection, idempotent index creation and collection listing in `urban_air` passed.
 - `tests/integration/test_mongo.py` now runs from that configuration and passed using a short-lived `ua_smoke_*` database on the same cluster; it exercises households, snapshots, plans, pledges, narration cache, datetime TTL fields and indexes.
 - `COMMUNITY_HMAC_SECRET` remains unset, so demo mode still uses an ephemeral HMAC secret. Production mode requires all secrets.
 

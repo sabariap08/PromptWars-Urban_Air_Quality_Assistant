@@ -102,6 +102,6 @@ async def test_production_provider_failure_raises_safe_error() -> None:
     assert service.last_provider_error == "HTTPStatusError"
 
 
-def test_mongodb_db_name_alias_is_supported() -> None:
-    config = Settings(mongodb_uri=None, MONGODB_DB_NAME="eip")
-    assert config.mongodb_db == "eip"
+def test_mongodb_db_setting_is_supported() -> None:
+    config = Settings(mongodb_uri=None, mongodb_db="urban_air")
+    assert config.mongodb_db == "urban_air"

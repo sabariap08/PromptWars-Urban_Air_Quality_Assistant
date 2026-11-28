@@ -8,7 +8,7 @@ The app deliberately avoids the obvious failure modes: it is not a map or AQI-on
 
 - Backend: FastAPI, Pydantic v2, strict schemas, pure Python decision engine, in-memory demo repositories, optional MongoDB Atlas repositories, optional Groq narration.
 - Frontend: React + TypeScript + Vite, typed API client, accessible forms, plan cards with evidence, simulator, indoor audit, community view and grounded assistant.
-- Groq credentials remain unset, so narration runs in labeled fallback mode. MongoDB Atlas is configured locally in ignored `backend/.env` and uses the existing `eip` database.
+- Groq credentials remain unset, so narration runs in labeled fallback mode. MongoDB Atlas is configured locally in ignored `backend/.env` and uses the shared `urban_air` database.
 - Open-Meteo air quality, forecast and geocoding were verified with live requests on 2026-11-27. MongoDB Atlas connection and indexes were verified; Groq was not. See `docs/PROVIDERS.md`.
 - Household time is anchored to an IANA timezone (default `Asia/Kolkata`, clearly marked as defaulted). AQI covers the trailing 24 hours ending at the current local hour; planning and ventilation use future local hours only.
 

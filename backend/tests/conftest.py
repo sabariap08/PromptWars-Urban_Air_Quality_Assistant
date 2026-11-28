@@ -54,7 +54,13 @@ def weather_payload(hours: int = 72) -> dict[str, Any]:
 
 @pytest.fixture
 def config() -> Settings:
-    return Settings(app_env="demo", mongodb_uri=None, llm_rate_limit_per_minute=3)
+    return Settings(
+        app_env="demo",
+        mongodb_uri=None,
+        groq_api_key=None,
+        groq_model=None,
+        llm_rate_limit_per_minute=3,
+    )
 
 
 @pytest.fixture

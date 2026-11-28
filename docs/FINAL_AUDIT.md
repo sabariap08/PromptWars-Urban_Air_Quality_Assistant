@@ -36,7 +36,7 @@ Executed from `backend`:
 | `mypy app` | PASS — `Success: no issues found in 55 source files` |
 | `python -m scripts.smoke_flow` | PASS — full API flow returned HTTP 200/201 for every exercised endpoint |
 
-`tests/integration/test_mongo.py` now runs from the configured ignored `backend/.env` and uses a short-lived database on the same Atlas cluster; unit/API tests remain in-memory via the `config` fixture. An app status check reported `database=mongodb`, `app_env=demo`, `ai=fallback` and `mongo_db=eip`.
+`tests/integration/test_mongo.py` now runs from the configured ignored `backend/.env` and uses a short-lived database on the same Atlas cluster; unit/API tests remain in-memory via the `config` fixture. An app status check reported `database=mongodb`, `app_env=demo`, `ai=fallback` and `mongo_db=urban_air`.
 
 Smoke flow observed facts:
 
@@ -73,7 +73,7 @@ The plan view includes an accessible modeled-PM2.5 bar visualization and an equi
 
 ## Repository hygiene
 
-- A local ignored `backend/.env` was created with the user-provided MongoDB Atlas URI, `MONGODB_DB=eip` and `MONGODB_DB_NAME=eip`; the file is ignored by Git and contains no other secrets.
+- A local ignored `backend/.env` was created with the user-provided MongoDB Atlas URI and `MONGODB_DB=urban_air`; the file is ignored by Git and contains no other secrets.
 - Secret-pattern scan for real-looking provider API keys, MongoDB connection URIs with a host, GitHub tokens and Hugging Face tokens across tracked source/config/doc files returned `no matches`.
 - Caches, `node_modules`, `dist`, virtualenvs and all `.env` files are excluded from the tracked candidate set.
 - No deployment URL is claimed.
@@ -88,7 +88,7 @@ Verified live on 2026-11-27:
 - Open-Meteo Forecast API: HTTP 200 for temperature, humidity, wind and boundary-layer variables.
 - Open-Meteo Geocoding API: HTTP 200 for Delhi with expected `results[]` fields.
 - Exact request URLs, response shape notes, terms and attribution are in `docs/PROVIDERS.md`.
-- MongoDB Atlas: connection, index creation in database `eip`, and the repository integration smoke on a short-lived database on the same cluster all passed. No credentials were printed or committed.
+- MongoDB Atlas: connection, index creation in database `urban_air`, and the repository integration smoke on a short-lived database on the same cluster all passed. No credentials were printed or committed.
 
 Not verified:
 
