@@ -28,9 +28,11 @@ describe('api client', () => {
   })
 
   it('preserves the backend error code in a typed error', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ error: { code: 'NO_PLAN', message: 'Generate a plan first' } }, 409),
-    )
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ error: { code: 'NO_PLAN', message: 'Generate a plan first' } }, 409),
+      )
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(getStatus()).rejects.toMatchObject({

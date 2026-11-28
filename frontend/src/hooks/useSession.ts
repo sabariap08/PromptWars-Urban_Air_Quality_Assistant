@@ -15,6 +15,10 @@ function read(): SavedSession | null {
   }
 }
 
+/**
+ * Reads and updates the household session stored in session storage.
+ * @returns Current session plus `save` and `clear` handlers; storage failures are ignored.
+ */
 export function useSession() {
   const [session, setSession] = useState<SavedSession | null>(() => read())
 

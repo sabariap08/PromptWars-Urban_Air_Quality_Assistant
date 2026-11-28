@@ -16,7 +16,9 @@ function hoursFrom(start: string, count: number, baseValue: number) {
   )
 }
 
-function rec(overrides: Partial<Recommendation> & Pick<Recommendation, 'item_id' | 'kind' | 'rank' | 'action'>): Recommendation {
+function rec(
+  overrides: Partial<Recommendation> & Pick<Recommendation, 'item_id' | 'kind' | 'rank' | 'action'>,
+): Recommendation {
   return {
     member_id: 'adult-1',
     facts: {},
@@ -50,16 +52,26 @@ describe('PlanView', () => {
       rec({ item_id: 'r7', kind: 'indoor', rank: 7, action: 'Indoor 7' }),
       rec({ item_id: 'r8', kind: 'commute', rank: 8, action: 'Commute 8' }),
     ]
-    render(<PlanView plan={{ ...plan, recommendations }} forecast={forecast} household={household} onWhy={vi.fn()} />)
+    render(
+      <PlanView
+        plan={{ ...plan, recommendations }}
+        forecast={forecast}
+        household={household}
+        onWhy={vi.fn()}
+      />,
+    )
 
     expect(screen.getByText(/Shift 1/)).toBeInTheDocument()
     expect(screen.getByText(/Keep 6/)).toBeInTheDocument()
     expect(screen.getAllByRole('group').length).toBeGreaterThan(0)
     const indoorGroup = screen.getByRole('group', { name: /Indoor/i })
     expect(indoorGroup.hasAttribute('open')).toBe(false)
-    const summary = indoorGroup.querySelector("summary"); if (!summary) throw new Error("no summary"); await userEvent.click(summary)
+    const summary = indoorGroup.querySelector('summary')
+    if (!summary) throw new Error('no summary')
+    await userEvent.click(summary)
 
-    expect(indoorGroup.hasAttribute('open')).toBe(true); expect(screen.getByText(/Indoor 7/)).toBeInTheDocument()
+    expect(indoorGroup.hasAttribute('open')).toBe(true)
+    expect(screen.getByText(/Indoor 7/)).toBeInTheDocument()
 
     expect(within(indoorGroup).getAllByText(/Confidence:/i).length).toBeGreaterThan(0)
   })
@@ -71,7 +83,10 @@ describe('PlanView', () => {
       timezone_defaulted: true,
       aqi: { ...forecast.aqi, window_label: 'Next 24 hours' },
     }
-    const withOutlook = { ...plan, data_notes: { ...plan.data_notes, outlook: 'Unhealthy through morning' } }
+    const withOutlook = {
+      ...plan,
+      data_notes: { ...plan.data_notes, outlook: 'Unhealthy through morning' },
+    }
     render(<PlanView plan={withOutlook} forecast={zoned} household={household} onWhy={vi.fn()} />)
 
     expect(screen.getByText('Next 24 hours')).toBeInTheDocument()
@@ -91,14 +106,25 @@ describe('PlanView', () => {
   })
 
   it('renders numeric PM2.5 from a flat backend hour', () => {
-    const flat: Forecast = { ...forecast, hours: [flatHour('2026-11-27T04:00:00Z', { pm2_5: 173.4 })] }
+    const flat: Forecast = {
+      ...forecast,
+      hours: [flatHour('2026-11-27T04:00:00Z', { pm2_5: 173.4 })],
+    }
     render(<PlanView plan={plan} forecast={flat} household={household} onWhy={vi.fn()} />)
     expect(cellValues()[0]).toBe('173.4')
   })
 
   it('starts the table at a provided current index instead of yesterday', () => {
     const hours = hoursFrom('2026-11-26T20:00:00Z', 10, 100)
-    render(<PlanView plan={plan} forecast={{ ...forecast, hours }} household={household} onWhy={vi.fn()} currentHourIndex={8} />)
+    render(
+      <PlanView
+        plan={plan}
+        forecast={{ ...forecast, hours }}
+        household={household}
+        onWhy={vi.fn()}
+        currentHourIndex={8}
+      />,
+    )
     expect(screen.getAllByRole('rowheader')).toHaveLength(2)
     expect(cellValues()).toContain('108')
   })
@@ -107,7 +133,14 @@ describe('PlanView', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-27T03:30:00Z'))
     const hours = hoursFrom('2026-11-26T19:00:00Z', 10, 10)
-    render(<PlanView plan={plan} forecast={{ ...forecast, hours }} household={household} onWhy={vi.fn()} />)
+    render(
+      <PlanView
+        plan={plan}
+        forecast={{ ...forecast, hours }}
+        household={household}
+        onWhy={vi.fn()}
+      />,
+    )
     expect(cellValues()).toContain('18')
   })
 
@@ -115,7 +148,14 @@ describe('PlanView', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-27T03:30:00Z'))
     const hours = hoursFrom('2026-11-26T19:00:00Z', 10, 200)
-    render(<PlanView plan={plan} forecast={{ ...forecast, hours, now_label: hours[5].timestamp }} household={household} onWhy={vi.fn()} />)
+    render(
+      <PlanView
+        plan={plan}
+        forecast={{ ...forecast, hours, now_label: hours[5].timestamp }}
+        household={household}
+        onWhy={vi.fn()}
+      />,
+    )
     expect(cellValues()[0]).toBe('205')
   })
 
@@ -123,20 +163,42 @@ describe('PlanView', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-30T00:00:00Z'))
     const hours = hoursFrom('2026-12-01T00:00:00Z', 10, 50)
-    render(<PlanView plan={plan} forecast={{ ...forecast, hours }} household={household} onWhy={vi.fn()} />)
+    render(
+      <PlanView
+        plan={plan}
+        forecast={{ ...forecast, hours }}
+        household={household}
+        onWhy={vi.fn()}
+      />,
+    )
     expect(screen.getAllByRole('rowheader')).toHaveLength(8)
     expect(cellValues()[0]).toBe('52')
   })
 
   it('labels local time with a timezone abbreviation', () => {
-    const zoned: Forecast = { ...forecast, timezone: 'Asia/Kolkata', timezone_defaulted: true, hours: [flatHour('2026-11-27T00:00:00Z')] }
+    const zoned: Forecast = {
+      ...forecast,
+      timezone: 'Asia/Kolkata',
+      timezone_defaulted: true,
+      hours: [flatHour('2026-11-27T00:00:00Z')],
+    }
     render(<PlanView plan={plan} forecast={zoned} household={household} onWhy={vi.fn()} />)
     expect(screen.getByRole('rowheader')).toHaveTextContent(/IST/)
   })
 
   it('uses the household timezone when the forecast has none', () => {
-    const zonedHousehold = { ...household, location: { ...household.location, timezone: 'Asia/Kolkata' } }
-    render(<PlanView plan={plan} forecast={{ ...forecast, hours: [flatHour('2026-11-27T00:00:00Z')] }} household={zonedHousehold} onWhy={vi.fn()} />)
+    const zonedHousehold = {
+      ...household,
+      location: { ...household.location, timezone: 'Asia/Kolkata' },
+    }
+    render(
+      <PlanView
+        plan={plan}
+        forecast={{ ...forecast, hours: [flatHour('2026-11-27T00:00:00Z')] }}
+        household={zonedHousehold}
+        onWhy={vi.fn()}
+      />,
+    )
     expect(screen.getByRole('rowheader')).toHaveTextContent(/IST/)
   })
 })

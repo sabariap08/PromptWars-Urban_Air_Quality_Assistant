@@ -1,0 +1,2483 @@
+{
+  "components": {
+    "schemas": {
+      "AqiOutlook": {
+        "additionalProperties": false,
+        "description": "Indicative next-24h AQI outlook.",
+        "properties": {
+          "category": {
+            "default": "Unavailable",
+            "title": "Category",
+            "type": "string"
+          },
+          "category_code": {
+            "default": "unavailable",
+            "title": "Category Code",
+            "type": "string"
+          },
+          "dominant_pollutant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominant Pollutant"
+          },
+          "label": {
+            "default": "Next 24 h outlook, indicative forecast (modeled)",
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "window_label": {
+            "title": "Window Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window_label"
+        ],
+        "title": "AqiOutlook",
+        "type": "object"
+      },
+      "AqiResult": {
+        "additionalProperties": false,
+        "description": "CPCB-style indicative AQI result.",
+        "properties": {
+          "category": {
+            "default": "Unavailable",
+            "title": "Category",
+            "type": "string"
+          },
+          "category_code": {
+            "default": "unavailable",
+            "title": "Category Code",
+            "type": "string"
+          },
+          "completeness": {
+            "default": 0.0,
+            "title": "Completeness",
+            "type": "number"
+          },
+          "dominant_pollutant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominant Pollutant"
+          },
+          "label": {
+            "default": "CPCB-style AQI, indicative (modeled)",
+            "title": "Label",
+            "type": "string"
+          },
+          "outlook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AqiOutlook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pollutants_used": {
+            "default": 0,
+            "title": "Pollutants Used",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "sub_indices": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Sub Indices",
+            "type": "object"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_label": {
+            "default": "",
+            "title": "Window Label",
+            "type": "string"
+          }
+        },
+        "title": "AqiResult",
+        "type": "object"
+      },
+      "AskOut": {
+        "additionalProperties": false,
+        "description": "Grounded follow-up question response.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "ai",
+              "fallback",
+              "refusal"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "needs_clarification": {
+            "title": "Needs Clarification",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answer",
+          "evidence_ids",
+          "needs_clarification",
+          "mode"
+        ],
+        "title": "AskOut",
+        "type": "object"
+      },
+      "AskRequest": {
+        "additionalProperties": false,
+        "description": "Grounded follow-up question request.",
+        "properties": {
+          "question": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
+      "CommunitySummary": {
+        "additionalProperties": false,
+        "description": "K-anonymized community aggregate summary.",
+        "properties": {
+          "action_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Action Counts",
+            "type": "object"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "visible",
+          "threshold"
+        ],
+        "title": "CommunitySummary",
+        "type": "object"
+      },
+      "Evidence": {
+        "additionalProperties": false,
+        "description": "Evidence metadata attached to a recommendation.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "fetched_at": {
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule_id",
+          "sources",
+          "provenance",
+          "fetched_at",
+          "assumptions"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "ForecastOut": {
+        "additionalProperties": false,
+        "description": "Forecast response including AQI, provenance, and confidence fields.",
+        "properties": {
+          "aqi": {
+            "$ref": "#/components/schemas/AqiResult"
+          },
+          "completeness": {
+            "title": "Completeness",
+            "type": "number"
+          },
+          "data_age_minutes": {
+            "title": "Data Age Minutes",
+            "type": "number"
+          },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "fetched_at": {
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "fetched_at_label": {
+            "default": "",
+            "title": "Fetched At Label",
+            "type": "string"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/HourOut"
+            },
+            "title": "Hours",
+            "type": "array"
+          },
+          "location": {
+            "additionalProperties": true,
+            "title": "Location",
+            "type": "object"
+          },
+          "low_confidence": {
+            "title": "Low Confidence",
+            "type": "boolean"
+          },
+          "now_label": {
+            "default": "",
+            "title": "Now Label",
+            "type": "string"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "timezone_abbreviation": {
+            "default": "",
+            "title": "Timezone Abbreviation",
+            "type": "string"
+          },
+          "timezone_defaulted": {
+            "default": true,
+            "title": "Timezone Defaulted",
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "location",
+          "fetched_at",
+          "provenance",
+          "source",
+          "completeness",
+          "stale",
+          "data_age_minutes",
+          "demo",
+          "low_confidence",
+          "aqi",
+          "hours"
+        ],
+        "title": "ForecastOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthOut": {
+        "additionalProperties": false,
+        "description": "Health endpoint response.",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthOut",
+        "type": "object"
+      },
+      "HourOut": {
+        "additionalProperties": false,
+        "description": "Hourly forecast point returned by the API.",
+        "properties": {
+          "boundary_layer_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary Layer Height"
+          },
+          "carbon_monoxide": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbon Monoxide"
+          },
+          "nitrogen_dioxide": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nitrogen Dioxide"
+          },
+          "ozone": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ozone"
+          },
+          "pm10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm10"
+          },
+          "pm2_5": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm2 5"
+          },
+          "relative_humidity_2m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Humidity 2M"
+          },
+          "sulphur_dioxide": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sulphur Dioxide"
+          },
+          "suspect": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suspect",
+            "type": "array"
+          },
+          "temperature_2m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature 2M"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "wind_speed_10m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed 10M"
+          }
+        },
+        "required": [
+          "timestamp"
+        ],
+        "title": "HourOut",
+        "type": "object"
+      },
+      "HouseholdCreate": {
+        "additionalProperties": false,
+        "description": "Request payload for creating or replacing a household.",
+        "properties": {
+          "community_code": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Code"
+          },
+          "housing": {
+            "$ref": "#/components/schemas/Housing"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          },
+          "routines": {
+            "items": {
+              "$ref": "#/components/schemas/Routine"
+            },
+            "maxItems": 32,
+            "title": "Routines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "location",
+          "members",
+          "housing"
+        ],
+        "title": "HouseholdCreate",
+        "type": "object"
+      },
+      "HouseholdOut": {
+        "additionalProperties": false,
+        "description": "Household response returned by create/get/replace endpoints.",
+        "properties": {
+          "community_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Code"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "housing": {
+            "additionalProperties": true,
+            "title": "Housing",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "default": "",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "location": {
+            "additionalProperties": true,
+            "title": "Location",
+            "type": "object"
+          },
+          "members": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "routines": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Routines",
+            "type": "array"
+          },
+          "timezone_defaulted": {
+            "default": false,
+            "title": "Timezone Defaulted",
+            "type": "boolean"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "location",
+          "members",
+          "routines",
+          "housing",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "HouseholdOut",
+        "type": "object"
+      },
+      "Housing": {
+        "additionalProperties": false,
+        "description": "Indoor housing factors that influence source-reduction advice.",
+        "properties": {
+          "cooking_exhaust": {
+            "title": "Cooking Exhaust",
+            "type": "boolean"
+          },
+          "cooking_fuel": {
+            "enum": [
+              "electricity",
+              "lpg",
+              "biomass",
+              "kerosene"
+            ],
+            "title": "Cooking Fuel",
+            "type": "string"
+          },
+          "dry_sweeping": {
+            "title": "Dry Sweeping",
+            "type": "boolean"
+          },
+          "gaps": {
+            "title": "Gaps",
+            "type": "boolean"
+          },
+          "heating_type": {
+            "enum": [
+              "none",
+              "electric",
+              "lpg",
+              "coal",
+              "charcoal",
+              "wood"
+            ],
+            "title": "Heating Type",
+            "type": "string"
+          },
+          "incense_or_coils": {
+            "title": "Incense Or Coils",
+            "type": "boolean"
+          },
+          "indoor_smoking": {
+            "title": "Indoor Smoking",
+            "type": "boolean"
+          },
+          "purifier": {
+            "title": "Purifier",
+            "type": "boolean"
+          },
+          "ventilation": {
+            "enum": [
+              "rarely",
+              "sometimes",
+              "often",
+              "always"
+            ],
+            "title": "Ventilation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ventilation",
+          "gaps",
+          "cooking_fuel",
+          "cooking_exhaust",
+          "incense_or_coils",
+          "dry_sweeping",
+          "heating_type",
+          "purifier",
+          "indoor_smoking"
+        ],
+        "title": "Housing",
+        "type": "object"
+      },
+      "ImpactItem": {
+        "additionalProperties": false,
+        "description": "Impact summary for a single recommendation.",
+        "properties": {
+          "co2e_g": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Range"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exposure_index": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Range"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "relative_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Range"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ImpactItem",
+        "type": "object"
+      },
+      "ImpactLedger": {
+        "additionalProperties": false,
+        "description": "Plan impact ledger with ranges and caveats.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "baseline_exposure": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "co2e_avoided_g": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "plan_exposure": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "relative_change": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "uncertain_benefit": {
+            "title": "Uncertain Benefit",
+            "type": "boolean"
+          },
+          "weekly_exposure_saving": {
+            "$ref": "#/components/schemas/Range"
+          }
+        },
+        "required": [
+          "baseline_exposure",
+          "plan_exposure",
+          "relative_change",
+          "co2e_avoided_g",
+          "weekly_exposure_saving",
+          "uncertain_benefit",
+          "assumptions",
+          "limitations"
+        ],
+        "title": "ImpactLedger",
+        "type": "object"
+      },
+      "IndoorAuditOut": {
+        "additionalProperties": false,
+        "description": "Response payload for an indoor audit.",
+        "properties": {
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/IndoorFix"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
+          "note": {
+            "default": "No indoor AQI is measured or claimed.",
+            "title": "Note",
+            "type": "string"
+          },
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "timezone_abbreviation": {
+            "default": "",
+            "title": "Timezone Abbreviation",
+            "type": "string"
+          },
+          "timezone_defaulted": {
+            "default": true,
+            "title": "Timezone Defaulted",
+            "type": "boolean"
+          },
+          "ventilation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VentWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fixes",
+          "ventilation"
+        ],
+        "title": "IndoorAuditOut",
+        "type": "object"
+      },
+      "IndoorAuditRequest": {
+        "additionalProperties": false,
+        "description": "Request payload for an indoor source and ventilation audit.",
+        "properties": {
+          "housing": {
+            "$ref": "#/components/schemas/Housing"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "required": [
+          "housing",
+          "lat",
+          "lon"
+        ],
+        "title": "IndoorAuditRequest",
+        "type": "object"
+      },
+      "IndoorFix": {
+        "additionalProperties": false,
+        "description": "Ranked indoor source-reduction action.",
+        "properties": {
+          "benefit": {
+            "title": "Benefit",
+            "type": "string"
+          },
+          "caveat": {
+            "title": "Caveat",
+            "type": "string"
+          },
+          "cost_tier": {
+            "title": "Cost Tier",
+            "type": "string"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "evidence_level": {
+            "title": "Evidence Level",
+            "type": "string"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "recommendation",
+          "score",
+          "benefit",
+          "cost_tier",
+          "effort",
+          "evidence_level",
+          "source",
+          "caveat"
+        ],
+        "title": "IndoorFix",
+        "type": "object"
+      },
+      "Location": {
+        "additionalProperties": false,
+        "description": "Location payload shared by household and audit requests.",
+        "properties": {
+          "display_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "required": [
+          "display_name",
+          "lat",
+          "lon"
+        ],
+        "title": "Location",
+        "type": "object"
+      },
+      "LocationResult": {
+        "additionalProperties": false,
+        "description": "Geocoding search result.",
+        "properties": {
+          "admin1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin1"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "latitude",
+          "longitude"
+        ],
+        "title": "LocationResult",
+        "type": "object"
+      },
+      "Member": {
+        "additionalProperties": false,
+        "description": "Household member profile used for exposure planning.",
+        "properties": {
+          "age_band": {
+            "enum": [
+              "child",
+              "teen",
+              "adult",
+              "elderly"
+            ],
+            "title": "Age Band",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "sensitive": {
+            "default": false,
+            "title": "Sensitive",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "age_band"
+        ],
+        "title": "Member",
+        "type": "object"
+      },
+      "ModeResult": {
+        "additionalProperties": false,
+        "description": "Commute mode comparison result.",
+        "properties": {
+          "co2e_g": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "exposure": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "default": "Indicative ranges, not a safety rating.",
+            "title": "Note",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "time_min": {
+            "title": "Time Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "time_min",
+          "exposure",
+          "co2e_g",
+          "rank"
+        ],
+        "title": "ModeResult",
+        "type": "object"
+      },
+      "NarrationOut": {
+        "additionalProperties": false,
+        "description": "Narration payload attached to a generated plan.",
+        "properties": {
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "followups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Followups",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "ai",
+              "fallback"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "items",
+          "caveats",
+          "followups",
+          "mode"
+        ],
+        "title": "NarrationOut",
+        "type": "object"
+      },
+      "PlanOut": {
+        "additionalProperties": false,
+        "description": "Generated plan response.",
+        "properties": {
+          "aqi": {
+            "$ref": "#/components/schemas/AqiResult"
+          },
+          "data_notes": {
+            "additionalProperties": true,
+            "title": "Data Notes",
+            "type": "object"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generated_at_label": {
+            "default": "",
+            "title": "Generated At Label",
+            "type": "string"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/ImpactLedger"
+          },
+          "location": {
+            "additionalProperties": true,
+            "title": "Location",
+            "type": "object"
+          },
+          "narration": {
+            "$ref": "#/components/schemas/NarrationOut"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "status": {
+            "additionalProperties": true,
+            "title": "Status",
+            "type": "object"
+          }
+        },
+        "required": [
+          "household_id",
+          "generated_at",
+          "location",
+          "data_notes",
+          "aqi",
+          "recommendations",
+          "impact",
+          "narration",
+          "status"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "additionalProperties": false,
+        "description": "Request to generate a plan for a household.",
+        "properties": {
+          "user_note": {
+            "default": "",
+            "maxLength": 300,
+            "title": "User Note",
+            "type": "string"
+          }
+        },
+        "title": "PlanRequest",
+        "type": "object"
+      },
+      "PledgeOut": {
+        "additionalProperties": false,
+        "description": "Community pledge response.",
+        "properties": {
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CommunitySummary"
+          }
+        },
+        "required": [
+          "recorded",
+          "summary"
+        ],
+        "title": "PledgeOut",
+        "type": "object"
+      },
+      "PledgeRequest": {
+        "additionalProperties": false,
+        "description": "Community pledge request.",
+        "properties": {
+          "action_id": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Action Id",
+            "type": "string"
+          },
+          "community_code": {
+            "pattern": "^[A-Za-z0-9_-]{4,24}$",
+            "title": "Community Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "community_code",
+          "action_id"
+        ],
+        "title": "PledgeRequest",
+        "type": "object"
+      },
+      "Range": {
+        "additionalProperties": false,
+        "description": "Low/high numeric range.",
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          }
+        },
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "Range",
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "description": "Typed recommendation shown to the user and passed to LLM.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "title": "Facts",
+            "type": "object"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/ImpactItem"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "shift",
+              "keep",
+              "commute",
+              "indoor",
+              "window",
+              "community",
+              "general"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "member_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Id"
+          },
+          "rank": {
+            "default": 0,
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "kind",
+          "member_id",
+          "action",
+          "facts",
+          "evidence",
+          "assumptions",
+          "confidence",
+          "impact"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "Routine": {
+        "additionalProperties": false,
+        "description": "Recurring activity that may be shifted by the planner.",
+        "properties": {
+          "activity": {
+            "enum": [
+              "outdoor_play",
+              "school_commute",
+              "work_commute",
+              "exercise",
+              "errands",
+              "gardening"
+            ],
+            "title": "Activity",
+            "type": "string"
+          },
+          "distance_km": {
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Distance Km",
+            "type": "number"
+          },
+          "duration_min": {
+            "maximum": 240.0,
+            "minimum": 5.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "flexible": {
+            "default": true,
+            "title": "Flexible",
+            "type": "boolean"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "member_id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Member Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "walk",
+              "cycle",
+              "two_wheeler",
+              "car",
+              "auto_rickshaw",
+              "bus",
+              "metro",
+              "indoor"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "usual_start": {
+            "title": "Usual Start",
+            "type": "string"
+          },
+          "window_end": {
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "member_id",
+          "activity",
+          "duration_min",
+          "usual_start",
+          "window_start",
+          "window_end",
+          "mode",
+          "distance_km"
+        ],
+        "title": "Routine",
+        "type": "object"
+      },
+      "SimulateOut": {
+        "additionalProperties": false,
+        "description": "Counterfactual commute simulation response.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "difference": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Difference",
+            "type": "object"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/ModeResult"
+            },
+            "title": "Modes",
+            "type": "array"
+          },
+          "routine_id": {
+            "title": "Routine Id",
+            "type": "string"
+          },
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "timezone_defaulted": {
+            "default": true,
+            "title": "Timezone Defaulted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "household_id",
+          "routine_id",
+          "modes",
+          "difference",
+          "assumptions",
+          "limitations"
+        ],
+        "title": "SimulateOut",
+        "type": "object"
+      },
+      "SimulateRequest": {
+        "additionalProperties": false,
+        "description": "Counterfactual commute simulation request.",
+        "properties": {
+          "distance_km": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 200.0,
+            "title": "Distance Km",
+            "type": "number"
+          },
+          "option_a": {
+            "enum": [
+              "walk",
+              "cycle",
+              "two_wheeler",
+              "car",
+              "auto_rickshaw",
+              "bus",
+              "metro",
+              "indoor"
+            ],
+            "title": "Option A",
+            "type": "string"
+          },
+          "option_b": {
+            "enum": [
+              "walk",
+              "cycle",
+              "two_wheeler",
+              "car",
+              "auto_rickshaw",
+              "bus",
+              "metro",
+              "indoor"
+            ],
+            "title": "Option B",
+            "type": "string"
+          },
+          "routine_id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Routine Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "routine_id",
+          "option_a",
+          "option_b",
+          "distance_km"
+        ],
+        "title": "SimulateRequest",
+        "type": "object"
+      },
+      "StatusOut": {
+        "additionalProperties": false,
+        "description": "Runtime status endpoint response.",
+        "properties": {
+          "ai": {
+            "title": "Ai",
+            "type": "string"
+          },
+          "air_provider": {
+            "title": "Air Provider",
+            "type": "string"
+          },
+          "app_env": {
+            "title": "App Env",
+            "type": "string"
+          },
+          "database": {
+            "title": "Database",
+            "type": "string"
+          },
+          "demo_mode": {
+            "title": "Demo Mode",
+            "type": "boolean"
+          },
+          "last_forecast_age_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Forecast Age Minutes"
+          }
+        },
+        "required": [
+          "app_env",
+          "database",
+          "ai",
+          "air_provider",
+          "last_forecast_age_minutes",
+          "demo_mode"
+        ],
+        "title": "StatusOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VentWindow": {
+        "additionalProperties": false,
+        "description": "Suggested ventilation window heuristic.",
+        "properties": {
+          "advice": {
+            "title": "Advice",
+            "type": "string"
+          },
+          "category_code": {
+            "title": "Category Code",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "mean_pm25": {
+            "title": "Mean Pm25",
+            "type": "number"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "mean_pm25",
+          "category_code",
+          "advice"
+        ],
+        "title": "VentWindow",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Household decision planning for winter smog and urban air pollution.",
+    "title": "Urban Air Quality Assistant API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/air/forecast": {
+      "get": {
+        "description": "Forecast.",
+        "operationId": "forecast_api_v1_air_forecast_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timezone",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forecast",
+        "tags": [
+          "air"
+        ]
+      }
+    },
+    "/api/v1/community/{code}/summary": {
+      "get": {
+        "description": "Summary.",
+        "operationId": "summary_api_v1_community__code__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Summary Api V1 Community  Code  Summary Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Summary",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Health.",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/households": {
+      "post": {
+        "description": "Create household.",
+        "operationId": "create_household_api_v1_households_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HouseholdCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Household",
+        "tags": [
+          "households"
+        ]
+      }
+    },
+    "/api/v1/households/{household_id}": {
+      "get": {
+        "description": "Get household.",
+        "operationId": "get_household_api_v1_households__household_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Household",
+        "tags": [
+          "households"
+        ]
+      },
+      "put": {
+        "description": "Replace household.",
+        "operationId": "replace_household_api_v1_households__household_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HouseholdCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace Household",
+        "tags": [
+          "households"
+        ]
+      }
+    },
+    "/api/v1/households/{household_id}/ask": {
+      "post": {
+        "description": "Ask.",
+        "operationId": "ask_api_v1_households__household_id__ask_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/v1/households/{household_id}/plan": {
+      "post": {
+        "description": "Create plan.",
+        "operationId": "create_plan_api_v1_households__household_id__plan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Plan",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/v1/households/{household_id}/pledges": {
+      "post": {
+        "description": "Pledge.",
+        "operationId": "pledge_api_v1_households__household_id__pledges_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PledgeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pledge",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/api/v1/households/{household_id}/simulate": {
+      "post": {
+        "description": "Simulate.",
+        "operationId": "simulate_api_v1_households__household_id__simulate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/v1/indoor/audit": {
+      "post": {
+        "description": "Audit.",
+        "operationId": "audit_api_v1_indoor_audit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndoorAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndoorAuditOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit",
+        "tags": [
+          "indoor"
+        ]
+      }
+    },
+    "/api/v1/locations/search": {
+      "get": {
+        "description": "Search.",
+        "operationId": "search_api_v1_locations_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocationResult"
+                  },
+                  "title": "Response Search Api V1 Locations Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "locations"
+        ]
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "description": "Status.",
+        "operationId": "status_api_v1_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}

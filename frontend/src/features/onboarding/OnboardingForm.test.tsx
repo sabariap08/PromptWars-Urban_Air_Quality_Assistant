@@ -23,13 +23,15 @@ describe('OnboardingForm', () => {
     render(<OnboardingForm existing={null} onCreated={vi.fn()} />)
     await userEvent.clear(screen.getByLabelText(/^Place$/i))
     await userEvent.click(screen.getByRole('button', { name: /Save household/i }))
-    expect(screen.getAllByText(/Enter a place name and valid coordinates/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Enter a place name and valid coordinates/i).length).toBeGreaterThan(
+      0,
+    )
     expect(screen.getByLabelText(/^Place$/i)).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('has no basic axe violations', async () => {
     const { container } = render(<OnboardingForm existing={null} onCreated={vi.fn()} />)
-    const results = await axe(container, { rules: { "color-contrast": { enabled: false } } })
+    const results = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations).toEqual([])
   })
 })

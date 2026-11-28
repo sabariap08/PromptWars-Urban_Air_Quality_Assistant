@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "test": "vitest",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "generate:schema": "python scripts/dump_openapi.py",
+    "generate:types": "npm run generate:schema && openapi-typescript scripts/openapi.json -o src/types/api.generated.ts",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{js,ts,json,html}\" \"scripts/*.json\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{js,ts,json,html}\" \"scripts/*.json\""
   },
   "dependencies": {
     "react": "^18.3.1",

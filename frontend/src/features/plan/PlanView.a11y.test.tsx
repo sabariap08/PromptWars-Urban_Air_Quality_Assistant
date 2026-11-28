@@ -6,8 +6,10 @@ import { forecast, household, plan } from '../../test/fixtures'
 
 describe('PlanView accessibility', () => {
   it('has no basic axe violations', async () => {
-    const { container } = render(<PlanView plan={plan} forecast={forecast} household={household} onWhy={vi.fn()} />)
-    const results = await axe(container, { rules: { "color-contrast": { enabled: false } } })
+    const { container } = render(
+      <PlanView plan={plan} forecast={forecast} household={household} onWhy={vi.fn()} />,
+    )
+    const results = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations).toEqual([])
   })
 })
