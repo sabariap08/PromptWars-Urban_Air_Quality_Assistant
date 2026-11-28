@@ -15,6 +15,7 @@ STEP_MINUTES = 30
 
 
 def clock_to_hours(value: str) -> float:
+    """Convert an ``HH:MM`` clock string to fractional hours; malformed input raises."""
     hour, minute = value.split(":", maxsplit=1)
     return int(hour) + int(minute) / 60
 
@@ -26,6 +27,7 @@ def _clock(hours: float) -> str:
 
 
 def candidate_starts(window_start: str, window_end: str, duration_min: float) -> list[str]:
+    """Return 30-minute feasible starts inside a clock window, wrapping past midnight."""
     start, end = clock_to_hours(window_start), clock_to_hours(window_end)
     if end < start:
         end += 24
@@ -39,6 +41,7 @@ def candidate_starts(window_start: str, window_end: str, duration_min: float) ->
 
 
 def pm_series(hours: Sequence[HourPoint]) -> list[float]:
+    """Return PM2.5 values with gaps filled by the observed mean for scoring."""
     values = [point.values.get("pm2_5") for point in hours]
     observed = [value for value in values if value is not None]
     fill = sum(observed) / max(1, len(observed))
@@ -66,6 +69,7 @@ def scored_candidates(
     current: datetime,
     zone: ZoneInfo,
 ) -> list[tuple[str, datetime, float]]:
+    """Return each candidate start with its next occurrence and whole-window mean."""
     values = pm_series(hours)
     sums = prefix_sums(values)
     duration_min = cast(float | int | str, routine["duration_min"])

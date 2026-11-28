@@ -38,6 +38,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_production_secrets(self) -> Settings:
+        """Reject production settings that omit any required secret.
+
+        Raises:
+            ValueError: If production mode lacks a Groq key/model, Mongo URI, or HMAC secret.
+
+        """
         if self.app_env == "production":
             missing = [
                 name
@@ -59,18 +65,22 @@ class Settings(BaseSettings):
 
     @property
     def origins(self) -> list[str]:
+        """Return the trimmed list of configured CORS origins."""
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
 
     @property
     def trusted_proxy_ips(self) -> list[str]:
+        """Return the trimmed list of proxies trusted to forward client addresses."""
         return [peer.strip() for peer in self.trusted_proxies.split(",") if peer.strip()]
 
     @property
     def ai_enabled(self) -> bool:
+        """Return whether both a Groq key and model are configured."""
         return bool(self.groq_api_key and self.groq_model)
 
     @property
     def mongo_enabled(self) -> bool:
+        """Return whether a MongoDB URI is configured."""
         return bool(self.mongodb_uri)
 
     @cached_property

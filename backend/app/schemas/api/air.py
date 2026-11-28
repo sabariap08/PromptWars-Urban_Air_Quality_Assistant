@@ -9,6 +9,8 @@ from app.schemas.api.common import StrictModel
 
 
 class HourOut(StrictModel):
+    """Serialize one forecast hour with optional pollutant and weather values."""
+
     timestamp: str
     pm2_5: float | None = None
     pm10: float | None = None
@@ -24,6 +26,8 @@ class HourOut(StrictModel):
 
 
 class ForecastOut(StrictModel):
+    """Serialize a forecast with provenance, confidence, and hourly values."""
+
     location: dict[str, object]
     fetched_at: str
     fetched_at_label: str = ""

@@ -11,6 +11,8 @@ from app.schemas.api.common import MODES, StrictModel
 
 
 class NarrationOut(StrictModel):
+    """Serialize narration output with mode, caveats, and follow-ups."""
+
     summary: str
     items: list[dict[str, object]]
     caveats: list[str]
@@ -20,10 +22,14 @@ class NarrationOut(StrictModel):
 
 
 class PlanRequest(StrictModel):
+    """Validate an optional bounded user note for plan generation."""
+
     user_note: str = Field(default="", max_length=300)
 
 
 class PlanOut(StrictModel):
+    """Serialize a generated plan with AQI, recommendations, impact, and status."""
+
     id: str = ""
     household_id: str
     generated_at: str
@@ -38,6 +44,8 @@ class PlanOut(StrictModel):
 
 
 class SimulateRequest(StrictModel):
+    """Validate two commute options and the shared trip distance."""
+
     routine_id: str = Field(min_length=1, max_length=40)
     option_a: MODES
     option_b: MODES
@@ -45,6 +53,8 @@ class SimulateRequest(StrictModel):
 
 
 class SimulateOut(StrictModel):
+    """Serialize a commute simulation with mode ranges and stated limitations."""
+
     household_id: str
     routine_id: str
     modes: list[ModeResult]

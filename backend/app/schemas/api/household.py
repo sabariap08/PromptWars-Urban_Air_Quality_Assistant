@@ -19,12 +19,16 @@ from app.schemas.api.common import (
 
 
 class Member(StrictModel):
+    """Validate a household member identifier, age band, and sensitivity flag."""
+
     id: str = Field(min_length=1, max_length=40)
     age_band: AGE_BANDS
     sensitive: bool = False
 
 
 class Routine(StrictModel):
+    """Validate a flexible routine's activity, timing, mode, and distance."""
+
     id: str = Field(min_length=1, max_length=40)
     member_id: str = Field(min_length=1, max_length=40)
     activity: ACTIVITIES
@@ -39,12 +43,27 @@ class Routine(StrictModel):
     @field_validator("usual_start", "window_start", "window_end")
     @classmethod
     def check_time(cls, value: str) -> str:
+        """Validate that a routine time uses ``HH:MM``.
+
+        Args:
+            cls: Validator owner class supplied by Pydantic.
+            value: Clock string to check.
+
+        Returns:
+            The unchanged clock string.
+
+        Raises:
+            ValueError: If the value is not a 24-hour ``HH:MM`` string.
+
+        """
         if not TIME_PATTERN.fullmatch(value):
             raise ValueError("use HH:MM")
         return value
 
 
 class Housing(StrictModel):
+    """Validate housing and source questionnaire answers."""
+
     ventilation: VENTILATION
     gaps: bool
     cooking_fuel: FUELS
@@ -57,6 +76,8 @@ class Housing(StrictModel):
 
 
 class Location(StrictModel):
+    """Validate a location's display name, coordinates, and optional timezone."""
+
     display_name: str = Field(min_length=1, max_length=120)
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
@@ -65,10 +86,25 @@ class Location(StrictModel):
     @field_validator("timezone")
     @classmethod
     def check_timezone(cls, value: str | None) -> str | None:
+        """Validate the optional location timezone.
+
+        Args:
+            cls: Validator owner class supplied by Pydantic.
+            value: Optional IANA timezone name.
+
+        Returns:
+            The validated timezone, or None when omitted.
+
+        Raises:
+            ValueError: If the timezone name is not a recognized IANA zone.
+
+        """
         return valid_timezone(value)
 
 
 class HouseholdCreate(StrictModel):
+    """Validate household intake with members, routines, housing, and code."""
+
     location: Location
     members: list[Member] = Field(min_length=1, max_length=8)
     routines: list[Routine] = Field(default_factory=list, max_length=32)
@@ -78,12 +114,37 @@ class HouseholdCreate(StrictModel):
     @field_validator("community_code")
     @classmethod
     def check_code(cls, value: str | None) -> str | None:
+        """Validate an optional community code format.
+
+        Args:
+            cls: Validator owner class supplied by Pydantic.
+            value: Optional community code.
+
+        Returns:
+            The unchanged code, or None when omitted.
+
+        Raises:
+            ValueError: If the code is not 4-24 letters, digits, underscores, or hyphens.
+
+        """
         if value is not None and not COMMUNITY_CODE.fullmatch(value):
             raise ValueError("community code must be 4-24 letters, numbers, _ or -")
         return value
 
     @model_validator(mode="after")
     def routines_per_member(self) -> HouseholdCreate:
+        """Validate that routines reference members and respect per-member limits.
+
+        Args:
+            self: Household model being validated.
+
+        Returns:
+            The validated household model.
+
+        Raises:
+            ValueError: If a routine references an unknown member or exceeds eight routines.
+
+        """
         counts: dict[str, int] = {}
         ids = {member.id for member in self.members}
         for routine in self.routines:
@@ -96,6 +157,8 @@ class HouseholdCreate(StrictModel):
 
 
 class HouseholdOut(StrictModel):
+    """Serialize a stored household with timestamps and optional one-time token."""
+
     id: str
     token: str | None = None
     location: dict[str, object]
@@ -110,6 +173,8 @@ class HouseholdOut(StrictModel):
 
 
 class LocationResult(StrictModel):
+    """Serialize one geocoding result returned to clients."""
+
     id: int
     name: str
     latitude: float

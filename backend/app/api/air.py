@@ -24,6 +24,11 @@ async def forecast(
     services: Services = Depends(get_services),
     config: Settings = Depends(get_config),
 ) -> ForecastOut:
+    """Validate the requested coordinates and timezone and return an enriched forecast.
+
+    Coordinates come from query parameters; invalid timezones raise ``ApiError`` and provider
+    failures surface as ``ApiError`` from the air service.
+    """
     _, _, warning = resolve_timezone(timezone)
     if warning:
         raise ApiError(422, "VALIDATION_ERROR", warning)

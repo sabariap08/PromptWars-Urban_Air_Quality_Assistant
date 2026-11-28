@@ -16,10 +16,12 @@ def round_significant(value: float, digits: int = 2) -> float:
 
 
 def clamp(value: float, low: float, high: float) -> float:
+    """Clamp a value into the inclusive low/high interval."""
     return max(low, min(high, value))
 
 
 def prefix_sums(values: Sequence[float]) -> list[float]:
+    """Return cumulative sums starting with zero for efficient window means."""
     result = [0.0]
     for value in values:
         result.append(result[-1] + value)
@@ -27,6 +29,7 @@ def prefix_sums(values: Sequence[float]) -> list[float]:
 
 
 def mean(values: Sequence[float]) -> float:
+    """Return the arithmetic mean of values, or zero when the sequence is empty."""
     return sum(values) / len(values) if values else 0.0
 
 

@@ -122,6 +122,7 @@ def plan_routines(
     now: datetime | None = None,
     timezone: str | ZoneInfo | None = None,
 ) -> list[ShiftDecision]:
+    """Plan flexible routines, using a default adult member when one is missing."""
     member_map = {str(member["id"]): member for member in members}
     return [
         plan_routine(

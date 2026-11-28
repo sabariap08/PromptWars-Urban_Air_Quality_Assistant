@@ -21,6 +21,7 @@ DAY_SECONDS = 86400
 
 
 def utc_now() -> datetime:
+    """Return the current UTC instant for Mongo document expiries."""
     return datetime.now(UTC)
 
 

@@ -11,7 +11,10 @@ from .documents import Document
 
 
 class MongoRepositories:
+    """Own the AsyncMongoClient and its typed repository bundle."""
+
     def __init__(self, uri: str, db_name: str) -> None:
+        """Connect to ``uri`` and expose repositories for database ``db_name``."""
         self.client: AsyncMongoClient[Document] = AsyncMongoClient(
             uri, serverSelectionTimeoutMS=5000
         )
@@ -23,6 +26,7 @@ class MongoRepositories:
         self.narrations = _mongo.MongoNarrations(self.database["narration_cache"])
 
     async def create_indexes(self) -> None:
+        """Create unique and TTL indexes; repeated calls are idempotent."""
         await self.households.collection.create_index(
             "last_seen_at", expireAfterSeconds=180 * _mongo.DAY_SECONDS
         )
@@ -44,4 +48,5 @@ class MongoRepositories:
         await self.narrations.collection.create_index("expires_at", expireAfterSeconds=0)
 
     async def close(self) -> None:
+        """Close the underlying Mongo client and its connections."""
         await self.client.close()

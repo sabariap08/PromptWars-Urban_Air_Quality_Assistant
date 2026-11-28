@@ -24,6 +24,7 @@ MODE_TO_ENVIRONMENT = {
 
 
 def co2e_range(distance_km: float, mode: str, factors: dict[str, object], occupancy: int) -> Range:
+    """Return a low/high CO2e range for a trip, divided by plausible occupancy."""
     modes = cast(dict[str, dict[str, object]], factors["modes"])
     config = modes[mode]
     divisor = max(1, occupancy or int(cast(int, config.get("default_occupancy", 1))))
@@ -33,6 +34,7 @@ def co2e_range(distance_km: float, mode: str, factors: dict[str, object], occupa
 
 
 def commute_modes(current_mode: str, factors: dict[str, object]) -> list[str]:
+    """Return the current mode first, then the other known commute modes."""
     modes = cast(dict[str, object], factors["modes"])
     options = [mode for mode in modes if mode != "indoor"]
     baseline = [current_mode] if current_mode in options else []
@@ -53,6 +55,7 @@ def trip_pm_mean(
     now: datetime,
     timezone: str | ZoneInfo | None = None,
 ) -> float:
+    """Return the mean PM2.5 during a routine's next occurrence in the forecast."""
     zone = _zone_for(timezone)
     start = next_occurrence(str(routine["usual_start"]), as_utc(now), zone)
     offset = hour_offset(hours, start, zone)
@@ -106,6 +109,7 @@ def compare_commutes(
 
 
 def avoided_co2e(comparison: CommuteComparison) -> tuple[Range, str]:
+    """Return an avoided-CO2e range and note, or zero when no saving is supportable."""
     current = next(
         (item for item in comparison.modes if item.mode == comparison.current_mode), None
     )

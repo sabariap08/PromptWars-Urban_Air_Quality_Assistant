@@ -14,6 +14,7 @@ router = APIRouter(prefix="/indoor", tags=["indoor"])
 async def audit(
     payload: IndoorAuditRequest, services: Services = Depends(get_services)
 ) -> IndoorAuditOut:
+    """Audit indoor sources for submitted housing and return ranked fixes."""
     result = await services.indoor.audit(
         payload.housing.model_dump(), payload.lat, payload.lon, payload.timezone
     )

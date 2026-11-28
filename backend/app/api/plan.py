@@ -23,6 +23,12 @@ async def create_plan(
     services: Services = Depends(get_services),
     _limit: None = Depends(enforce_llm_limit),
 ) -> PlanOut:
+    """Create and persist a plan for an authenticated household.
+
+    Raises:
+        ApiError: If authentication fails or the LLM rate limit is exceeded.
+
+    """
     await require_auth(household_id, services, authorization)
     plan = await services.plans.create_plan(household_id, payload.user_note)
     return PlanOut.model_validate(plan)
@@ -35,6 +41,12 @@ async def simulate(
     authorization: str | None = Header(default=None),
     services: Services = Depends(get_services),
 ) -> SimulateOut:
+    """Compare two commute options for an authenticated household.
+
+    Raises:
+        ApiError: If authentication fails, the household or routine is missing.
+
+    """
     await require_auth(household_id, services, authorization)
     result = await services.simulator.simulate(
         household_id,
@@ -54,6 +66,12 @@ async def ask(
     services: Services = Depends(get_services),
     _limit: None = Depends(enforce_llm_limit),
 ) -> AskOut:
+    """Answer a grounded follow-up using the household's latest plan.
+
+    Raises:
+        ApiError: If authentication fails, no plan exists, or the LLM rate limit is exceeded.
+
+    """
     household = await require_auth(household_id, services, authorization)
     plans = await services.repositories.plans.list_for_household(household_id, limit=1)
     if not plans:

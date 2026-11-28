@@ -17,7 +17,10 @@ from app.core.errors import envelope
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach conservative security headers to every response."""
+
     def content_security_policy(self, request: Request) -> str:
+        """Return the content-security policy appropriate for docs or application routes."""
         if request.url.path in {"/docs", "/redoc"}:
             return (
                 "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
@@ -31,6 +34,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Call the next handler and add security headers to its response."""
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -49,6 +53,7 @@ class SlidingWindowLimitMiddleware(BaseHTTPMiddleware):
         trusted_proxies: Sequence[str] | None = None,
         max_entries: int = 10000,
     ) -> None:
+        """Configure the per-client sliding-window limit and trusted proxy set."""
         super().__init__(app)
         self.limit = limit
         self.trusted_proxies = frozenset(
@@ -58,6 +63,7 @@ class SlidingWindowLimitMiddleware(BaseHTTPMiddleware):
         self._hits: OrderedDict[str, deque[float]] = OrderedDict()
 
     def client_key(self, request: Request) -> str:
+        """Return the forwarded client address only when the peer proxy is trusted."""
         peer = request.client.host if request.client else "unknown"
         forwarded = request.headers.get("x-forwarded-for", "")
         if self.trusted_proxies and peer in self.trusted_proxies and forwarded:
@@ -78,6 +84,7 @@ class SlidingWindowLimitMiddleware(BaseHTTPMiddleware):
         return bucket
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Return a 429 envelope when the client exceeds the window, else call next."""
         now = monotonic()
         bucket = self._bucket(self.client_key(request))
         while bucket and now - bucket[0] > 60:

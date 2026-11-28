@@ -20,6 +20,12 @@ from app.core.rate_limit import install_rate_limiting
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize services and MongoDB indexes, then close the HTTP client on shutdown.
+
+    Raises:
+        RuntimeError: If index creation fails in production.
+
+    """
     config: Settings = app.state.config
     services = create_services(config)
     if services.mongo_client is not None:
@@ -41,6 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app(config: Settings = settings) -> FastAPI:
+    """Build the FastAPI app with middleware, error handlers, and v1 routers."""
     configure_logging()
     app = FastAPI(
         title="Urban Air Quality Assistant API",
@@ -54,14 +61,17 @@ def create_app(config: Settings = settings) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     async def root() -> RedirectResponse:
+        """Redirect the root path to the interactive API documentation."""
         return RedirectResponse(url="/docs")
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon() -> Response:
+        """Return an empty response for favicon requests."""
         return Response(status_code=204)
 
     @app.get("/api/v1", include_in_schema=False)
     async def api_base() -> dict[str, str]:
+        """Return links to docs and health endpoints at the API base path."""
         return {
             "name": "Urban Air Quality Assistant API",
             "docs": "/docs",

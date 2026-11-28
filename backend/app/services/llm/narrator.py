@@ -22,17 +22,24 @@ from app.services.llm.validation import validate_narration
 
 
 class NarrationService:
+    """Narrate plans with one bounded model call, caching, and safe fallback."""
+
     def __init__(
         self,
         repository: NarrationRepository,
         config: Settings,
         client: LLMClient | None = None,
     ) -> None:
+        """Create a narration service with a cache repository and optional client."""
         self.repository = repository
         self.config = config
         self.client = client
 
     async def narrate(self, bundle: AnalysisBundle) -> tuple[NarrationOutput, str, str | None]:
+        """Return narration, mode, and reason code for a strict analysis bundle.
+
+        Cached output is reused when still valid; invalid model output falls back safely.
+        """
         key = stable_hash(
             {
                 "bundle": bundle.model_dump(mode="json"),

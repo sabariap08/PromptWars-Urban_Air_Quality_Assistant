@@ -21,9 +21,16 @@ async def search(
     services: Services = Depends(get_services),
     config: Settings = Depends(get_config),
 ) -> list[LocationResult]:
+    """Return up to eight cached location matches for a normalized query.
+
+    Raises:
+        ApiError: If the geocoding provider fails in production; demo mode returns no matches.
+
+    """
     key = q.strip().casefold()
 
     async def load() -> list[LocationResult]:
+        """Load location matches from the provider with a provider-failure fallback."""
         try:
             payload = await search_locations(key, services.http_client)
         except ProviderError as exc:

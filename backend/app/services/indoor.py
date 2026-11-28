@@ -14,7 +14,10 @@ from app.services.plan import hours_from_payload
 
 
 class IndoorService:
+    """Audit indoor sources and schedule a labeled ventilation window."""
+
     def __init__(self, repositories: Repositories, air: AirQualityService) -> None:
+        """Create an indoor service with repositories and forecast access."""
         self.repositories = repositories
         self.air = air
 
@@ -26,6 +29,12 @@ class IndoorService:
         timezone: str | None = None,
         now: datetime | None = None,
     ) -> dict[str, object]:
+        """Return ranked indoor fixes and heuristic ventilation for a location.
+
+        Raises:
+            ApiError: Propagated from forecast retrieval when the provider fails in production.
+
+        """
         fixes = audit_indoor(housing, indoor_rules())
         zone, defaulted, _ = resolve_timezone(timezone)
         forecast = await self.air.get_forecast(lat, lon, timezone=zone.key, now=now)

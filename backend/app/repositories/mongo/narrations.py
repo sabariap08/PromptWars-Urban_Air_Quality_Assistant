@@ -10,16 +10,21 @@ from .documents import Document
 
 
 class MongoNarrations:
+    """Mongo-backed cache for narration output."""
+
     def __init__(self, collection: AsyncCollection[Document]) -> None:
+        """Use a Mongo collection for narration cache documents."""
         self.collection = collection
 
     async def get(self, key: str) -> Document | None:
+        """Return cached output by key without the internal Mongo ID."""
         document = await self.collection.find_one({"key": key})
         if document is not None:
             document.pop("_id", None)
         return document
 
     async def put(self, key: str, output: Document, ttl_seconds: int) -> None:
+        """Upsert output under ``key`` with an expiry derived from ``ttl_seconds``."""
         await self.collection.update_one(
             {"key": key},
             {

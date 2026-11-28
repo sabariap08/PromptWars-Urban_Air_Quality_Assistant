@@ -22,6 +22,12 @@ TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 def valid_timezone(value: str | None) -> str | None:
+    """Validate an optional IANA timezone name using the domain resolver.
+
+    Raises:
+        ValueError: If a supplied timezone is invalid.
+
+    """
     if value is None:
         return None
     _, _, warning = resolve_timezone(value)
@@ -31,10 +37,14 @@ def valid_timezone(value: str | None) -> str | None:
 
 
 class StrictModel(BaseModel):
+    """Base API model that rejects unknown fields."""
+
     model_config = ConfigDict(extra="forbid")
 
 
 class StatusOut(StrictModel):
+    """Serialize provider, database, AI, and forecast-age status flags."""
+
     app_env: str
     database: str
     ai: str
@@ -44,10 +54,14 @@ class StatusOut(StrictModel):
 
 
 class HealthOut(StrictModel):
+    """Serialize a liveness status and API version."""
+
     status: str
     version: str
 
 
 class HistoryOut(StrictModel):
+    """Serialize a paged list of stored plans."""
+
     plans: list[dict[str, object]]
     total_shown: int

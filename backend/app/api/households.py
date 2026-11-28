@@ -17,10 +17,12 @@ router = APIRouter(prefix="/households", tags=["households"])
 
 
 def now() -> str:
+    """Return the current UTC instant as an ISO 8601 string."""
     return datetime.now(UTC).isoformat()
 
 
 def location_dict(payload: HouseholdCreate) -> dict[str, object]:
+    """Convert household location input into a rounded, timezone-resolved record."""
     zone, defaulted, _ = resolve_timezone(payload.location.timezone)
     return {
         "display_name": payload.location.display_name,
@@ -32,6 +34,10 @@ def location_dict(payload: HouseholdCreate) -> dict[str, object]:
 
 
 def as_out(household: dict[str, object], token: str | None = None) -> HouseholdOut:
+    """Convert a stored household into its public response model.
+
+    The token hash is omitted and the token is included only when newly issued.
+    """
     visible = {key: value for key, value in household.items() if key != "token_hash"}
     location = cast(dict[str, object], visible.get("location", {}))
     visible["timezone_defaulted"] = bool(location.get("timezone_defaulted", False))
@@ -42,6 +48,12 @@ def as_out(household: dict[str, object], token: str | None = None) -> HouseholdO
 async def create_household(
     payload: HouseholdCreate, services: Services = Depends(get_services)
 ) -> HouseholdOut:
+    """Create a household with a one-time bearer token and return it.
+
+    Raises:
+        ApiError: If the supplied location timezone is invalid.
+
+    """
     token = new_token()
     timestamp = now()
     household: dict[str, object] = {
@@ -66,6 +78,12 @@ async def get_household(
     authorization: str | None = Header(default=None),
     services: Services = Depends(get_services),
 ) -> HouseholdOut:
+    """Return an authenticated household without exposing its token hash.
+
+    Raises:
+        ApiError: If the bearer token is missing or invalid.
+
+    """
     household = await require_auth(household_id, services, authorization)
     return as_out(household)
 
@@ -77,6 +95,12 @@ async def replace_household(
     authorization: str | None = Header(default=None),
     services: Services = Depends(get_services),
 ) -> HouseholdOut:
+    """Replace an authenticated household's mutable fields.
+
+    Raises:
+        ApiError: If authentication fails; RuntimeError if the repository update fails.
+
+    """
     await require_auth(household_id, services, authorization)
     updated: dict[str, object] = {
         "location": location_dict(payload),

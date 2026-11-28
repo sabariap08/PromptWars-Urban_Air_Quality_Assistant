@@ -17,6 +17,7 @@ CAP_CODES = {"very_poor", "severe"}
 
 
 def zone_for(timezone: str | ZoneInfo | None) -> ZoneInfo:
+    """Return the requested timezone or UTC for scoring when none is supplied."""
     if timezone is None:
         return ZoneInfo("UTC")
     if isinstance(timezone, ZoneInfo):
@@ -25,6 +26,7 @@ def zone_for(timezone: str | ZoneInfo | None) -> ZoneInfo:
 
 
 def reference_now(hours: Sequence[HourPoint], now: datetime | None) -> datetime:
+    """Return a reference instant from ``now``, the first hour, or the epoch."""
     if now is not None:
         return as_utc(now)
     if hours:
@@ -35,12 +37,14 @@ def reference_now(hours: Sequence[HourPoint], now: datetime | None) -> datetime:
 def split_future(
     hours: Sequence[HourPoint], now: datetime | None, zone: ZoneInfo
 ) -> tuple[datetime, Sequence[HourPoint]]:
+    """Return the reference instant and future hourly points in the local zone."""
     current = reference_now(hours, now)
     _, future = split_windows(hours, current, zone)
     return current, future
 
 
 def pm_category(mean_pm: float, breakpoints: dict[str, object]) -> str:
+    """Return the AQI category code for a mean PM2.5 value."""
     pollutants = cast(dict[str, object], breakpoints["pollutants"])
     pm25 = cast(dict[str, object], pollutants["pm2_5"])
     bands = cast(list[dict[str, object]], pm25["bands"])
@@ -49,12 +53,14 @@ def pm_category(mean_pm: float, breakpoints: dict[str, object]) -> str:
 
 
 def sensitivity_key(member: dict[str, object]) -> str:
+    """Return the sensitivity group for a member, preferring an explicit flag."""
     if member.get("sensitive"):
         return "sensitive"
     return str(member.get("age_band", "adult"))
 
 
 def member_label(member: dict[str, object]) -> str:
+    """Return a readable member label used in recommendation text."""
     return f"member {member['id']} ({member.get('age_band', 'adult')})"
 
 
@@ -65,6 +71,7 @@ def uncertainty_for(
     sensitivity: str,
     lead_hours: float = 0.0,
 ) -> float:
+    """Return an uncertainty penalty from completeness, lead time, and sensitivity."""
     config = cast(dict[str, object], assumptions["uncertainty"])
     lead_penalty = float(cast(float, config["lead_hour_penalty"])) * min(24.0, max(0.0, lead_hours))
     low_penalty = float(cast(float, config["low_completeness_penalty"])) * max(
@@ -81,6 +88,7 @@ def exposure_for(
     assumptions: dict[str, object],
     sensitivity: str,
 ) -> Range:
+    """Return the relative exposure range for a routine at a given PM2.5 mean."""
     duration_h = float(cast(float | int | str, routine["duration_min"])) / 60
     result = exposure_range(
         pm_mean,
@@ -100,6 +108,7 @@ def action_for(
     member: dict[str, object],
     min_improvement: float,
 ) -> tuple[str, str]:
+    """Return an action and reason, preferring indoor for capped or sensitive cases."""
     sensitive = member.get("sensitive", False) or member.get("age_band") in {"child", "elderly"}
     if category in CAP_CODES or (category in SENSITIVE_CODES and sensitive):
         return (

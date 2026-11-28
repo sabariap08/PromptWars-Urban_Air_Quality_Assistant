@@ -28,6 +28,7 @@ async def enforce_llm_limit(request: Request) -> None:
 
 
 async def rate_limit_handler(_: Request, exc: RateLimitExceeded) -> JSONResponse:
+    """Return a 429 envelope for slowapi rate-limit exceptions."""
     return JSONResponse(
         status_code=429,
         content=envelope("RATE_LIMITED", "Too many requests. Please try again shortly."),
@@ -36,6 +37,7 @@ async def rate_limit_handler(_: Request, exc: RateLimitExceeded) -> JSONResponse
 
 
 def install_rate_limiting(app: FastAPI) -> None:
+    """Install the limiter, middleware, and exception handler on the app."""
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
     app.add_exception_handler(RateLimitExceeded, rate_limit_handler)  # type: ignore[arg-type]

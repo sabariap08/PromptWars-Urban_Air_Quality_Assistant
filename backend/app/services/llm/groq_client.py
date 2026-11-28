@@ -18,7 +18,16 @@ _HEADER_INLINE = re.compile(r"retry-after:\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECA
 
 
 class LLMClient(Protocol):
-    async def complete(self, system: str, user: str) -> str: ...
+    """Define the async completion contract used by narration and assistant services."""
+
+    async def complete(self, system: str, user: str) -> str:
+        """Return raw model text for a system and user prompt.
+
+        Raises:
+            RuntimeError: If the client is unavailable, retries fail, or output is empty.
+
+        """
+        ...
 
 
 def _status(exc: Exception) -> int | None:
@@ -33,6 +42,7 @@ def _retryable(exc: Exception) -> bool:
 
 
 def reason_code(exc: Exception) -> str:
+    """Return a safe machine-readable reason code for a Groq or timeout exception."""
     if isinstance(exc, APITimeoutError):
         return "LLM_TIMEOUT"
     if isinstance(exc, APIConnectionError):
@@ -66,6 +76,12 @@ class GroqLLMClient:
     """No model is hardcoded: the operator supplies a verified GROQ_MODEL."""
 
     def __init__(self, config: Settings) -> None:
+        """Configure a Groq client from operator-supplied settings.
+
+        Raises:
+            RuntimeError: If the API key or verified model name is missing.
+
+        """
         if not config.groq_api_key or not config.groq_model:
             raise RuntimeError("GROQ_API_KEY and GROQ_MODEL are required")
         self.model = config.groq_model
@@ -77,6 +93,12 @@ class GroqLLMClient:
         )
 
     async def complete(self, system: str, user: str) -> str:
+        """Return JSON-mode completion text with one bounded retry.
+
+        Raises:
+            RuntimeError: With a reason code for non-retryable or exhausted failures.
+
+        """
         for attempt in range(2):
             try:
                 response = await self._client.chat.completions.create(

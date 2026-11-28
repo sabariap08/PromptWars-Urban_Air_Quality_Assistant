@@ -8,10 +8,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class Strict(BaseModel):
+    """Base contract for the LLM boundary; extra fields are rejected."""
+
     model_config = ConfigDict(extra="forbid")
 
 
 class ItemContract(Strict):
+    """Carry one backend-owned recommendation item exposed to the model."""
+
     item_id: str
     rule_id: str
     member_id: str | None
@@ -22,6 +26,8 @@ class ItemContract(Strict):
 
 
 class DataNotes(Strict):
+    """Carry forecast provenance and AQI notes available to the model."""
+
     provider: str
     provenance: str
     fetched_at: str
@@ -31,6 +37,8 @@ class DataNotes(Strict):
 
 
 class AnalysisBundle(Strict):
+    """Carry versioned, strictly typed facts for prompts and validation."""
+
     prompt_version: str
     locale: str
     data_notes: DataNotes
@@ -40,6 +48,8 @@ class AnalysisBundle(Strict):
 
 
 class NarrationItem(Strict):
+    """Validate one bounded narration item tied to a backend item ID."""
+
     item_id: str
     headline: str = Field(max_length=120)
     explanation: str = Field(max_length=400)
@@ -47,6 +57,8 @@ class NarrationItem(Strict):
 
 
 class NarrationOutput(Strict):
+    """Validate bounded narration summary, items, caveats, and follow-ups."""
+
     summary: str = Field(max_length=400)
     items: list[NarrationItem]
     caveats: list[str] = Field(default_factory=list, max_length=8)
@@ -54,6 +66,8 @@ class NarrationOutput(Strict):
 
 
 class AskOutput(Strict):
+    """Validate a bounded answer with evidence IDs from the backend bundle."""
+
     answer: str = Field(max_length=500)
     evidence_ids: list[str] = Field(default_factory=list, max_length=5)
     needs_clarification: bool = False

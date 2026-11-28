@@ -26,11 +26,27 @@ REFUSAL = (
 
 
 class AssistantService:
+    """Answer grounded follow-ups with fixed medical refusal and safe fallback."""
+
     def __init__(self, config: Settings, client: LLMClient | None = None) -> None:
+        """Create an assistant service with an optional Groq client."""
         self.config = config
         self.client = client
 
     async def ask(self, question: str, bundle: AnalysisBundle) -> tuple[AskOutput, str]:
+        """Return a bounded answer and its mode for a sanitized question.
+
+        Args:
+            question: Client question, sanitized before any model call.
+            bundle: Strict backend facts used for grounding.
+
+        Returns:
+            The answer plus ``ai``, ``fallback``, or ``refusal`` mode.
+
+        Raises:
+            RuntimeError: Only from client calls that are caught and converted to fallback.
+
+        """
         clean = sanitize_text(question)
         if MEDICAL_SCOPE.search(clean):
             return AskOutput(answer=REFUSAL, evidence_ids=[], needs_clarification=False), "refusal"

@@ -11,14 +11,17 @@ _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def new_token() -> str:
+    """Generate a high-entropy URL-safe bearer token."""
     return secrets.token_urlsafe(32)
 
 
 def hash_token(token: str) -> str:
+    """Return the SHA-256 hex digest of a token for storage."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def verify_token(token: str, stored_hash: str) -> bool:
+    """Compare a token digest with the stored hash in constant time."""
     return hmac.compare_digest(hash_token(token), stored_hash)
 
 
@@ -34,4 +37,5 @@ def sanitize_text(value: str, limit: int = 300) -> str:
 
 
 def safe_round_coordinate(value: float, digits: int = 1) -> float:
+    """Round a coordinate to at most ``digits`` decimal places for privacy."""
     return round(value, digits)

@@ -14,6 +14,7 @@ def _format_fact(key: str, value: object) -> str:
 
 
 def fallback_narration(bundle: AnalysisBundle) -> NarrationOutput:
+    """Build deterministic narration directly from strict backend items."""
     items = [
         NarrationItem(
             item_id=item.item_id,
@@ -42,6 +43,7 @@ def fallback_narration(bundle: AnalysisBundle) -> NarrationOutput:
 
 
 def fallback_answer(bundle: AnalysisBundle, question: str) -> AskOutput:
+    """Build a deterministic answer from the highest-ranked plan item."""
     first = bundle.items[0] if bundle.items else None
     answer = (
         f"Based on the ranked plan, {first.action} Evidence: {first.item_id}."

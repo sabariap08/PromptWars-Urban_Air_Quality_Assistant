@@ -12,10 +12,14 @@ from .documents import Document
 
 
 class MongoPledges:
+    """Mongo-backed store for pseudonymous weekly pledges."""
+
     def __init__(self, collection: AsyncCollection[Document]) -> None:
+        """Use a Mongo collection for pledge documents."""
         self.collection = collection
 
     async def add(self, pledge: Document) -> bool:
+        """Insert a pledge with TTL and return False on a duplicate-key conflict."""
         document: Document = {
             "_id": pledge["pledge_id"],
             **pledge,
@@ -30,6 +34,7 @@ class MongoPledges:
         return True
 
     async def aggregate(self, community_code: str, week: str) -> dict[str, int]:
+        """Count distinct household references per action for a community and week."""
         pipeline: list[Document] = [
             {"$match": {"community_code": community_code, "iso_week": week}},
             {"$group": {"_id": "$action_id", "count": {"$addToSet": "$household_ref"}}},

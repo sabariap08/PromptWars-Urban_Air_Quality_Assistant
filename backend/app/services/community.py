@@ -15,13 +15,22 @@ from app.services.data_store import community_actions
 
 
 class CommunityService:
+    """Record pseudonymous pledges and expose only k-anonymous summaries."""
+
     def __init__(self, repositories: Repositories, config: Settings) -> None:
+        """Create a community service with repositories and configuration."""
         self.repositories = repositories
         self.config = config
 
     async def pledge(
         self, household_id: str, community_code: str, action_id: str
     ) -> tuple[bool, CommunitySummary]:
+        """Pseudonymize and store a pledge, then return the current summary.
+
+        Raises:
+            ApiError: If the action identifier is not an allowed community action.
+
+        """
         actions = cast(list[dict[str, object]], community_actions()["actions"])
         allowed = {action["id"] for action in actions}
         if action_id not in allowed:
@@ -41,6 +50,7 @@ class CommunityService:
         return recorded, await self.summary(community_code)
 
     async def summary(self, code: str) -> CommunitySummary:
+        """Return this week's pledge counts after applying the k-anonymity threshold."""
         week = datetime.now(UTC).strftime("%G-W%V")
         counts = await self.repositories.pledges.aggregate(code, week)
         return visible_counts(counts, self.config.k_anonymity_threshold)

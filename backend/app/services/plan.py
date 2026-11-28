@@ -41,6 +41,7 @@ COMMUTE_ACTIVITIES = {"school_commute", "work_commute"}
 
 
 def hours_from_payload(payload: dict[str, object]) -> list[HourPoint]:
+    """Convert forecast hour dictionaries into valid hourly points, skipping bad times."""
     points: list[HourPoint] = []
     for hour in cast(list[dict[str, object]], payload["hours"]):
         timestamp = parse_timestamp(hour["timestamp"])
@@ -56,6 +57,7 @@ def hours_from_payload(payload: dict[str, object]) -> list[HourPoint]:
 
 
 def mean_pm(hours: list[HourPoint]) -> float:
+    """Return the mean PM2.5 across available forecast hours, or zero."""
     values = [point.values.get("pm2_5") for point in hours if point.values.get("pm2_5") is not None]
     return sum(value for value in values if value is not None) / len(values) if values else 0.0
 
@@ -66,6 +68,7 @@ def build_bundle(
     recommendations: list[dict[str, object]],
     user_note: str,
 ) -> AnalysisBundle:
+    """Build a strict LLM bundle from household, forecast, and recommendations."""
     aqi = cast(dict[str, object], forecast["aqi"])
     items = [
         ItemContract(
@@ -104,6 +107,8 @@ def build_bundle(
 
 
 class PlanService:
+    """Orchestrate forecast, planning, impact, narration, and persistence."""
+
     def __init__(
         self,
         repositories: Repositories,
@@ -111,6 +116,7 @@ class PlanService:
         air: AirQualityService,
         narrator: NarrationService,
     ) -> None:
+        """Create a plan service with repositories, settings, forecast, and narrator."""
         self.repositories = repositories
         self.config = config
         self.air = air
@@ -119,6 +125,20 @@ class PlanService:
     async def create_plan(
         self, household_id: str, user_note: str = "", now: datetime | None = None
     ) -> dict[str, object]:
+        """Build, narrate, persist, and return a plan for a household.
+
+        Args:
+            household_id: Identifier of the household to plan for.
+            user_note: Sanitized text included in the LLM bundle.
+            now: Optional reference time for deterministic planning.
+
+        Returns:
+            A JSON-safe plan record including recommendations and impact.
+
+        Raises:
+            ApiError: If the household does not exist.
+
+        """
         household = await self.repositories.households.get(household_id)
         if household is None:
             raise ApiError(404, "NOT_FOUND", "Household not found")

@@ -15,6 +15,7 @@ router = APIRouter(tags=["system"])
 
 @router.get("/health", response_model=HealthOut)
 async def health() -> HealthOut:
+    """Return a minimal liveness response with the API version."""
     return HealthOut(status="ok", version="1.0.0")
 
 
@@ -22,6 +23,7 @@ async def health() -> HealthOut:
 async def status(
     services: Services = Depends(get_services), config: Settings = Depends(get_config)
 ) -> StatusOut:
+    """Return provider, database, and AI configuration status without secrets."""
     last = services.air.last_fetched_at
     age = (datetime.now(UTC) - last).total_seconds() / 60 if last else None
     return StatusOut(

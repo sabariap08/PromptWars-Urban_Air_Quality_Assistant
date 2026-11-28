@@ -24,6 +24,7 @@ PROVENANCE = "modeled"
 def shift_recommendation(
     decision: ShiftDecision, fetched_at: str, low_confidence: bool
 ) -> Recommendation:
+    """Build a grounded shift/keep/indoor recommendation from a planner decision."""
     change = relative_change(decision.usual_exposure, decision.best_exposure)
     kind = decision.action
     local_start = decision.suggested_start_local or f"{decision.suggested_start} local"
@@ -69,6 +70,7 @@ def shift_recommendation(
 
 
 def indoor_recommendation(fix: IndoorFix, fetched_at: str) -> Recommendation:
+    """Build an indoor-source recommendation with rule evidence and no measured AQI claim."""
     return Recommendation(
         item_id=f"indoor-{fix.rule_id}",
         kind="indoor",
@@ -106,6 +108,7 @@ def _mode_rows(comparison: CommuteComparison) -> list[dict[str, float | str]]:
 def commute_recommendation(
     comparison: CommuteComparison, fetched_at: str, low_confidence: bool
 ) -> Recommendation:
+    """Build a commute recommendation with ranked modes and conditional CO2e savings."""
     best = comparison.modes[0] if comparison.modes else None
     saving, note = avoided_co2e(comparison)
     action = (
@@ -145,6 +148,7 @@ def commute_recommendation(
 
 
 def window_recommendation(window: VentWindow, fetched_at: str) -> Recommendation:
+    """Build a ventilation-window recommendation labeled as a heuristic."""
     return Recommendation(
         item_id="window-best",
         kind="window",
@@ -165,6 +169,7 @@ def window_recommendation(window: VentWindow, fetched_at: str) -> Recommendation
 
 
 def community_recommendation(code: str, threshold: int) -> Recommendation:
+    """Build a community pledge recommendation with its anonymity threshold."""
     return Recommendation(
         item_id="community-pledge",
         kind="community",
@@ -188,6 +193,7 @@ def community_recommendation(code: str, threshold: int) -> Recommendation:
 
 
 def priority(item: Recommendation) -> tuple[float, int]:
+    """Return a deterministic ranking key that favors larger improvements."""
     improvement = abs(float(cast(float | int | str, item.facts.get("improvement", 0))))
     order = {
         "indoor": 0,
@@ -219,6 +225,7 @@ def build_recommendations(
     threshold: int,
     low_confidence: bool,
 ) -> list[Recommendation]:
+    """Build, rank, and return all recommendations from the supplied plan inputs."""
     items = [shift_recommendation(decision, fetched_at, low_confidence) for decision in decisions]
     items += [indoor_recommendation(fix, fetched_at) for fix in fixes]
     items += [commute_recommendation(item, fetched_at, low_confidence) for item in commutes]

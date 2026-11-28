@@ -21,6 +21,12 @@ class ProviderError(Exception):
 
 
 async def fetch_json(url: str, params: QueryParams, client: httpx.AsyncClient) -> dict[str, Any]:
+    """Fetch a JSON object from a provider URL and typed query parameters.
+
+    Raises:
+        ProviderError: If the request fails or returns an unusable payload.
+
+    """
     try:
         response = await client.get(url, params=params, timeout=settings.request_timeout_seconds)
         response.raise_for_status()
@@ -37,6 +43,7 @@ async def fetch_json(url: str, params: QueryParams, client: httpx.AsyncClient) -
 async def fetch_air(
     lat: float, lon: float, client: httpx.AsyncClient, timezone: str = "UTC"
 ) -> dict[str, Any]:
+    """Fetch hourly air-quality variables for a coordinate and timezone."""
     return await fetch_json(
         AIR_URL,
         {
@@ -54,6 +61,7 @@ async def fetch_air(
 async def fetch_weather(
     lat: float, lon: float, client: httpx.AsyncClient, timezone: str = "UTC"
 ) -> dict[str, Any]:
+    """Fetch hourly weather variables for a coordinate and timezone."""
     return await fetch_json(
         FORECAST_URL,
         {
@@ -68,6 +76,7 @@ async def fetch_weather(
 
 
 async def search_locations(query: str, client: httpx.AsyncClient, count: int = 5) -> dict[str, Any]:
+    """Fetch geocoding candidates for a query and return the raw JSON object."""
     return await fetch_json(
         GEOCODING_URL,
         {"name": query, "count": count, "language": "en", "format": "json"},

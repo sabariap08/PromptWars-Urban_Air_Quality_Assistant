@@ -12,6 +12,7 @@ DEFAULT_TIMEZONE = "Asia/Kolkata"
 
 
 def resolve_timezone(value: str | None) -> tuple[ZoneInfo, bool, str | None]:
+    """Resolve an IANA timezone, falling back with a warning when invalid."""
     name = value or DEFAULT_TIMEZONE
     try:
         zone = ZoneInfo(name)
@@ -22,12 +23,14 @@ def resolve_timezone(value: str | None) -> tuple[ZoneInfo, bool, str | None]:
 
 
 def as_utc(moment: datetime) -> datetime:
+    """Return a datetime in UTC, assuming UTC when the input is naive."""
     if moment.tzinfo is None:
         return moment.replace(tzinfo=UTC)
     return moment.astimezone(UTC)
 
 
 def parse_zoned_timestamp(raw: object, zone: ZoneInfo) -> datetime | None:
+    """Parse a timestamp into UTC, interpreting naive values in ``zone``."""
     try:
         parsed = datetime.fromisoformat(str(raw))
     except (TypeError, ValueError):
@@ -40,6 +43,7 @@ def parse_zoned_timestamp(raw: object, zone: ZoneInfo) -> datetime | None:
 def split_windows(
     hours: Sequence[HourPoint], now: datetime, zone: ZoneInfo
 ) -> tuple[list[HourPoint], list[HourPoint]]:
+    """Split hourly points into the past 24 hours and next 24 local hours."""
     current_hour = as_utc(now).astimezone(zone).replace(minute=0, second=0, microsecond=0)
     cutoff = current_hour - timedelta(hours=24)
     past: list[HourPoint] = []
@@ -61,6 +65,7 @@ def _local_candidate(day: date, hour: int, minute: int, zone: ZoneInfo) -> datet
 
 
 def next_occurrence(clock: str, now: datetime, zone: ZoneInfo) -> datetime:
+    """Return the next future occurrence of a local ``HH:MM`` clock time."""
     hour_text, minute_text = clock.split(":", maxsplit=1)
     hour, minute = int(hour_text), int(minute_text)
     local_now = as_utc(now).astimezone(zone).replace(second=0, microsecond=0)
@@ -71,6 +76,7 @@ def next_occurrence(clock: str, now: datetime, zone: ZoneInfo) -> datetime:
 
 
 def hour_offset(hours: Sequence[HourPoint], moment: datetime, zone: ZoneInfo) -> float:
+    """Return non-negative hours from the first forecast hour to ``moment``."""
     if not hours:
         return 0.0
     origin = hours[0].timestamp.astimezone(UTC)
@@ -79,16 +85,20 @@ def hour_offset(hours: Sequence[HourPoint], moment: datetime, zone: ZoneInfo) ->
 
 
 def format_clock(moment: datetime, zone: ZoneInfo) -> str:
+    """Format a moment as local ``HH:MM`` with the timezone abbreviation."""
     return f"{moment.astimezone(zone):%H:%M %Z}"
 
 
 def format_local(moment: datetime, zone: ZoneInfo) -> str:
+    """Format a moment as a local date and time with its abbreviation."""
     return f"{moment.astimezone(zone):%Y-%m-%d %H:%M %Z}"
 
 
 def local_iso(moment: datetime, zone: ZoneInfo) -> str:
+    """Return a local ISO 8601 representation of a moment."""
     return moment.astimezone(zone).isoformat()
 
 
 def abbreviation(moment: datetime, zone: ZoneInfo) -> str:
+    """Return the local timezone abbreviation for a moment."""
     return moment.astimezone(zone).strftime("%Z")

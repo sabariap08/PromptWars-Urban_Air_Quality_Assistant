@@ -14,10 +14,12 @@ ORDINAL_WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight",
 
 
 def normalize_number(token: str) -> str:
+    """Normalize a numeric token to compact ``g`` formatting."""
     return format(float(token), "g")
 
 
 def numbers_in(value: object) -> set[str]:
+    """Collect normalized numbers found in nested JSON-like values."""
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return {normalize_number(str(value))}
     if isinstance(value, str):
@@ -30,12 +32,14 @@ def numbers_in(value: object) -> set[str]:
 
 
 def allowed_numbers(bundle: AnalysisBundle) -> set[str]:
+    """Return numbers allowed in model text from the bundle and small ordinals."""
     allowed = numbers_in(bundle.model_dump(mode="json"))
     allowed.update(str(number) for number in range(0, 11))
     return allowed
 
 
 def banned(text: str, phrases: list[str]) -> bool:
+    """Return whether text contains any banned phrase as a word boundary match."""
     lowered = text.lower()
     return any(
         re.search(rf"\b{re.escape(phrase.lower())}\b", lowered) is not None for phrase in phrases
@@ -43,10 +47,12 @@ def banned(text: str, phrases: list[str]) -> bool:
 
 
 def grounded_text(text: str, allowed: set[str], claims: list[str]) -> bool:
+    """Return whether text is free of banned phrases and has only allowed numbers."""
     return not banned(text, claims) and numbers_in(text).issubset(allowed)
 
 
 def parse_json(raw: str) -> tuple[dict[str, object] | None, str | None]:
+    """Parse a JSON object from raw model text, returning a reason on failure."""
     try:
         payload = json.loads(raw)
     except (ValueError, TypeError):
@@ -85,6 +91,7 @@ def validate_narration(
 def validate_ask(
     raw: str, bundle: AnalysisBundle, claims: list[str]
 ) -> tuple[AskOutput | None, str | None]:
+    """Validate a follow-up answer for schema, known IDs, and grounded text."""
     payload, reason = parse_json(raw)
     if payload is None:
         return None, reason

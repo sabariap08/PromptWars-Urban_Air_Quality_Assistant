@@ -36,6 +36,7 @@ CEILINGS: dict[str, float] = {
 
 
 def parse_timestamp(raw: object) -> datetime | None:
+    """Parse a timestamp into UTC, returning None for unparseable input."""
     try:
         parsed = datetime.fromisoformat(str(raw))
     except (TypeError, ValueError):

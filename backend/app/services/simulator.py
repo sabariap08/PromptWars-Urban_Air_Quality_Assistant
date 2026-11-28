@@ -17,7 +17,10 @@ from app.services.plan import hours_from_payload
 
 
 class SimulatorService:
+    """Compare two commute options against the same forecast trip window."""
+
     def __init__(self, repositories: Repositories, air: AirQualityService) -> None:
+        """Create a simulator service with repositories and forecast access."""
         self.repositories = repositories
         self.air = air
 
@@ -30,6 +33,12 @@ class SimulatorService:
         distance_km: float,
         now: datetime | None = None,
     ) -> dict[str, object]:
+        """Compare two modes for a household routine and return ranges with limitations.
+
+        Raises:
+            ApiError: If the household or routine is not found.
+
+        """
         household = await self.repositories.households.get(household_id)
         if household is None:
             raise ApiError(404, "NOT_FOUND", "Household not found")

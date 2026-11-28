@@ -30,6 +30,7 @@ MODEL_SOURCE = "Open-Meteo Air Quality API (CAMS modeled forecast)"
 
 
 def utc_now() -> datetime:
+    """Return the current UTC instant for forecast timestamps."""
     return datetime.now(UTC)
 
 
@@ -91,6 +92,7 @@ class AirQualityService:
     def __init__(
         self, repositories: Repositories, config: Settings, client: httpx.AsyncClient | None = None
     ) -> None:
+        """Create an air service with repository persistence and a shared HTTP client."""
         self.repositories = repositories
         self.config = config
         self.client = client or httpx.AsyncClient()
@@ -105,11 +107,18 @@ class AirQualityService:
         timezone: str | None = None,
         now: datetime | None = None,
     ) -> dict[str, object]:
+        """Return a validated forecast for coordinates, reusing memory and stored snapshots.
+
+        Raises:
+            ApiError: If the provider fails in production.
+
+        """
         zone, defaulted, warning = resolve_timezone(timezone)
         bucket = as_utc(now).strftime("%Y%m%d%H") if now is not None else "live"
         key = f"air:{round(lat, 1)}:{round(lon, 1)}:{zone.key}:{bucket}"
 
         async def load() -> dict[str, object]:
+            """Load or build the forecast payload for a single cache key."""
             return await self._load(key, lat, lon, zone.key, defaulted, warning, now)
 
         return await self.cache.get_or_create(key, load)

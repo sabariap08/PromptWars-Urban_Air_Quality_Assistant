@@ -32,6 +32,7 @@ ASK_SCHEMA = '{"answer": "...", "evidence_ids": ["item_id"], "needs_clarificatio
 
 
 def narration_user_prompt(bundle: AnalysisBundle) -> str:
+    """Build the versioned narrator prompt with user note treated as data."""
     return (
         f"prompt_version={PROMPT_VERSION}\n"
         "Narrate every item below without changing its order or numbers.\n"
@@ -42,6 +43,7 @@ def narration_user_prompt(bundle: AnalysisBundle) -> str:
 
 
 def ask_user_prompt(bundle: AnalysisBundle, question: str) -> str:
+    """Build the versioned follow-up prompt with the question treated as data."""
     safe = question.replace(">>>", "")
     return (
         f"prompt_version={PROMPT_VERSION}\nRequired JSON shape: {ASK_SCHEMA}\n"

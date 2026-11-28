@@ -16,6 +16,7 @@ HEURISTIC_LABEL = "Heuristic based on modeled outdoor data; not an indoor measur
 
 
 def matches_trigger(housing: dict[str, object], trigger: dict[str, object]) -> bool:
+    """Return whether housing values satisfy a rule trigger's equals/in condition."""
     actual = housing.get(cast(str, trigger["field"]))
     if "equals" in trigger:
         return bool(actual == trigger["equals"])
@@ -23,6 +24,7 @@ def matches_trigger(housing: dict[str, object], trigger: dict[str, object]) -> b
 
 
 def fix_score(rule: dict[str, object], scoring: dict[str, object]) -> int:
+    """Return a rule's weighted score from benefit, cost, effort, and evidence tiers."""
     weights = cast(dict[str, object], scoring["benefit"])
     cost = cast(dict[str, object], scoring["cost_tier"])
     effort = cast(dict[str, object], scoring["effort"])
@@ -62,6 +64,7 @@ def audit_indoor(housing: dict[str, object], rules: dict[str, object]) -> list[I
 
 
 def category_code(mean_pm: float, breakpoints: dict[str, object]) -> str:
+    """Return the PM2.5 category code for a mean concentration and breakpoint tables."""
     pollutants = cast(dict[str, object], breakpoints["pollutants"])
     pm25 = cast(dict[str, object], pollutants["pm2_5"])
     bands = cast(list[dict[str, object]], pm25["bands"])
