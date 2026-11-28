@@ -3,53 +3,27 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import UTC, datetime
 from typing import cast
-from zoneinfo import ZoneInfo
 
-from app.domain.aqi import category_for, interpolate
+from app.domain._aqi_category import pm25_category_code as pm_category
+from app.domain._time_fields import reference_now, split_future, zone_for
 from app.domain.exposure import exposure_range
 from app.domain.models import HourPoint, Range
-from app.domain.time_windows import as_utc, resolve_timezone, split_windows
+
+__all__ = [
+    "action_for",
+    "exposure_for",
+    "member_label",
+    "pm_category",
+    "reference_now",
+    "sensitivity_key",
+    "split_future",
+    "uncertainty_for",
+    "zone_for",
+]
 
 SENSITIVE_CODES = {"poor", "very_poor", "severe"}
 CAP_CODES = {"very_poor", "severe"}
-
-
-def zone_for(timezone: str | ZoneInfo | None) -> ZoneInfo:
-    """Return the requested timezone or UTC for scoring when none is supplied."""
-    if timezone is None:
-        return ZoneInfo("UTC")
-    if isinstance(timezone, ZoneInfo):
-        return timezone
-    return resolve_timezone(timezone)[0]
-
-
-def reference_now(hours: Sequence[HourPoint], now: datetime | None) -> datetime:
-    """Return a reference instant from ``now``, the first hour, or the epoch."""
-    if now is not None:
-        return as_utc(now)
-    if hours:
-        return as_utc(hours[0].timestamp)
-    return datetime(1970, 1, 1, tzinfo=UTC)
-
-
-def split_future(
-    hours: Sequence[HourPoint], now: datetime | None, zone: ZoneInfo
-) -> tuple[datetime, Sequence[HourPoint]]:
-    """Return the reference instant and future hourly points in the local zone."""
-    current = reference_now(hours, now)
-    _, future = split_windows(hours, current, zone)
-    return current, future
-
-
-def pm_category(mean_pm: float, breakpoints: dict[str, object]) -> str:
-    """Return the AQI category code for a mean PM2.5 value."""
-    pollutants = cast(dict[str, object], breakpoints["pollutants"])
-    pm25 = cast(dict[str, object], pollutants["pm2_5"])
-    bands = cast(list[dict[str, object]], pm25["bands"])
-    categories = cast(list[dict[str, object]], breakpoints["categories"])
-    return category_for(interpolate(mean_pm, bands), categories)[1]
 
 
 def sensitivity_key(member: dict[str, object]) -> str:

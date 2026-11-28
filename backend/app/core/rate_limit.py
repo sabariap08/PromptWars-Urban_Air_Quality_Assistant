@@ -10,12 +10,9 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
-from app.core.config import settings
 from app.core.errors import ApiError, envelope
 
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
-LLM_LIMIT = f"{settings.llm_rate_limit_per_minute}/minute"
-GLOBAL_LIMIT = f"{settings.rate_limit_per_minute}/minute"
 
 
 async def enforce_llm_limit(request: Request) -> None:

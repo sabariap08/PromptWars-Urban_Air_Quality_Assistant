@@ -36,11 +36,11 @@ class IndoorAuditRequest(StrictModel):
 
     @field_validator("timezone")
     @classmethod
-    def check_timezone(cls, value: str | None) -> str | None:
+    def check_timezone(_cls, value: str | None) -> str | None:
         """Validate an optional timezone field for indoor audits.
 
         Args:
-            cls: Validator owner class supplied by Pydantic.
+            _cls: Validator owner class supplied by Pydantic.
             value: Optional IANA timezone name.
 
         Returns:

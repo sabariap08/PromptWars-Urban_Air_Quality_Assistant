@@ -48,11 +48,11 @@ class Routine(StrictModel):
 
     @field_validator("usual_start", "window_start", "window_end")
     @classmethod
-    def check_time(cls, value: str) -> str:
+    def check_time(_cls, value: str) -> str:
         """Validate that a routine time uses ``HH:MM``.
 
         Args:
-            cls: Validator owner class supplied by Pydantic.
+            _cls: Validator owner class supplied by Pydantic.
             value: Clock string to check.
 
         Returns:
@@ -91,11 +91,11 @@ class Location(StrictModel):
 
     @field_validator("timezone")
     @classmethod
-    def check_timezone(cls, value: str | None) -> str | None:
+    def check_timezone(_cls, value: str | None) -> str | None:
         """Validate the optional location timezone.
 
         Args:
-            cls: Validator owner class supplied by Pydantic.
+            _cls: Validator owner class supplied by Pydantic.
             value: Optional IANA timezone name.
 
         Returns:
@@ -119,11 +119,11 @@ class HouseholdCreate(StrictModel):
 
     @field_validator("community_code")
     @classmethod
-    def check_code(cls, value: str | None) -> str | None:
+    def check_code(_cls, value: str | None) -> str | None:
         """Validate an optional community code format.
 
         Args:
-            cls: Validator owner class supplied by Pydantic.
+            _cls: Validator owner class supplied by Pydantic.
             value: Optional community code.
 
         Returns:

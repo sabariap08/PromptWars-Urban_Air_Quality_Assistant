@@ -67,8 +67,3 @@ def banned_claims() -> dict[str, object]:
 def community_actions() -> dict[str, object]:
     """Return cached allowed community pledge actions."""
     return cast(dict[str, object], load_json("community_actions.json"))
-
-
-def health_cautions() -> dict[str, object]:
-    """Return cached health caution text for plan caveats."""
-    return cast(dict[str, object], load_json("health_cautions.json"))

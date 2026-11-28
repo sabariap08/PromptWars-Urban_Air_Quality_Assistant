@@ -62,7 +62,7 @@ def test_trip_mean_uses_future_window_not_whole_payload() -> None:
 
 
 def test_avoided_co2e_compares_only_actual_current_mode() -> None:
-    car_saving, car_note = avoided_co2e(make_comparison("car"))
+    car_saving, _car_note = avoided_co2e(make_comparison("car"))
     metro_saving, metro_note = avoided_co2e(make_comparison("metro"))
     assert car_saving.high > car_saving.low > 0
     assert metro_saving.low == 0 and metro_saving.high == 0

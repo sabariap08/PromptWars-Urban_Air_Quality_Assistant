@@ -34,7 +34,6 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = Field(default=15.0, ge=1.0)
     min_completeness: float = Field(default=0.7, ge=0.0, le=1.0)
     min_improvement: float = Field(default=0.15, ge=0.0)
-    openaq_api_key: str | None = None
 
     @model_validator(mode="after")
     def require_production_secrets(self) -> Settings:

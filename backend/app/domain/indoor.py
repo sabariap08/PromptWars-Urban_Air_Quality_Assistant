@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import cast
 from zoneinfo import ZoneInfo
 
-from app.domain.aqi import category_for, interpolate
+from app.domain._aqi_category import pm25_category_code as category_code
+from app.domain._time_fields import reference_now, zone_for
 from app.domain.models import HourPoint, IndoorFix, VentWindow
 from app.domain.numeric import prefix_sums
-from app.domain.time_windows import as_utc, format_local, resolve_timezone, split_windows
+from app.domain.time_windows import format_local, split_windows
 
 HEURISTIC_LABEL = "Heuristic based on modeled outdoor data; not an indoor measurement."
 MIN_VENTILATION_HOURS = 24
@@ -64,35 +65,10 @@ def audit_indoor(housing: dict[str, object], rules: dict[str, object]) -> list[I
     ]
 
 
-def category_code(mean_pm: float, breakpoints: dict[str, object]) -> str:
-    """Return the PM2.5 category code for a mean concentration and breakpoint tables."""
-    pollutants = cast(dict[str, object], breakpoints["pollutants"])
-    pm25 = cast(dict[str, object], pollutants["pm2_5"])
-    bands = cast(list[dict[str, object]], pm25["bands"])
-    categories = cast(list[dict[str, object]], breakpoints["categories"])
-    return category_for(interpolate(mean_pm, bands), categories)[1]
-
-
 def _category_rank(code: str, breakpoints: dict[str, object]) -> int:
     categories = cast(list[dict[str, object]], breakpoints["categories"])
     codes = [str(category["code"]) for category in categories]
     return codes.index(code) if code in codes else len(codes)
-
-
-def _zone_for(timezone: str | ZoneInfo | None) -> ZoneInfo:
-    if timezone is None:
-        return ZoneInfo("UTC")
-    if isinstance(timezone, ZoneInfo):
-        return timezone
-    return resolve_timezone(timezone)[0]
-
-
-def _reference_now(hours: Sequence[HourPoint], now: datetime | None) -> datetime:
-    if now is not None:
-        return as_utc(now)
-    if hours:
-        return as_utc(hours[0].timestamp)
-    return datetime(1970, 1, 1, tzinfo=UTC)
 
 
 def _best_hour(numeric: list[float]) -> tuple[float, int]:
@@ -115,8 +91,8 @@ def window_scheduler(
     timezone: str | ZoneInfo | None = None,
 ) -> VentWindow | None:
     """Pick the cleanest one-hour future window for brief ventilation."""
-    zone = _zone_for(timezone)
-    current = _reference_now(hours, now)
+    zone = zone_for(timezone)
+    current = reference_now(hours, now)
     _, future = split_windows(hours, current, zone)
     values = [point.values.get("pm2_5") for point in future]
     if len(values) < MIN_VENTILATION_HOURS or any(value is None for value in values):

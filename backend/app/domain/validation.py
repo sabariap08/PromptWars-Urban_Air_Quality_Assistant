@@ -5,23 +5,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import cast
 
+from app.domain._variables import AIR_VARIABLES, WEATHER_VARIABLES
 from app.domain.models import HourPoint, ValidationReport
 from app.domain.time_windows import parse_zoned_timestamp, resolve_timezone
 
-AIR_VARIABLES = (
-    "pm2_5",
-    "pm10",
-    "nitrogen_dioxide",
-    "sulphur_dioxide",
-    "ozone",
-    "carbon_monoxide",
-)
-WEATHER_VARIABLES = (
-    "temperature_2m",
-    "relative_humidity_2m",
-    "wind_speed_10m",
-    "boundary_layer_height",
-)
 CEILINGS: dict[str, float] = {
     "pm2_5": 2000.0,
     "pm10": 5000.0,

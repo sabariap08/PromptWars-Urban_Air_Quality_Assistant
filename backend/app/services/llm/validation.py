@@ -10,7 +10,6 @@ from pydantic import ValidationError
 from app.services.llm.contracts import AnalysisBundle, AskOutput, NarrationOutput
 
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
-ORDINAL_WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
 
 
 def normalize_number(token: str) -> str:
@@ -18,16 +17,36 @@ def normalize_number(token: str) -> str:
     return format(float(token), "g")
 
 
-def numbers_in(value: object) -> set[str]:
-    """Collect normalized numbers found in nested JSON-like values."""
+def _number_values(value: object) -> set[str] | None:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return {normalize_number(str(value))}
+    return None
+
+
+def _string_values(value: object) -> set[str] | None:
     if isinstance(value, str):
         return {normalize_number(token) for token in NUMBER.findall(value)}
+    return None
+
+
+def _list_values(value: object) -> set[str] | None:
     if isinstance(value, list):
         return set().union(*(numbers_in(item) for item in value)) if value else set()
+    return None
+
+
+def _dict_values(value: object) -> set[str] | None:
     if isinstance(value, dict):
         return set().union(*(numbers_in(item) for item in value.values())) if value else set()
+    return None
+
+
+def numbers_in(value: object) -> set[str]:
+    """Collect normalized numbers found in nested JSON-like values."""
+    for collector in (_number_values, _string_values, _list_values, _dict_values):
+        numbers = collector(value)
+        if numbers is not None:
+            return numbers
     return set()
 
 
@@ -62,28 +81,42 @@ def parse_json(raw: str) -> tuple[dict[str, object] | None, str | None]:
     return None, "INVALID_JSON"
 
 
-def validate_narration(
-    raw: str, bundle: AnalysisBundle, claims: list[str]
-) -> tuple[NarrationOutput | None, str | None]:
-    """Return validated output or a reason code; no repair call is attempted."""
+def _validated_narration(raw: str) -> tuple[NarrationOutput | None, str | None]:
     payload, reason = parse_json(raw)
     if payload is None:
         return None, reason
     try:
-        output = NarrationOutput.model_validate(payload)
+        return NarrationOutput.model_validate(payload), None
     except ValidationError:
         return None, "SCHEMA_INVALID"
-    input_ids = {item.item_id for item in bundle.items}
-    if any(item.item_id not in input_ids for item in output.items):
-        return None, "UNGROUNDED_ID"
-    allowed = allowed_numbers(bundle)
+
+
+def _narration_texts(output: NarrationOutput) -> list[str]:
     texts = [output.summary, *output.caveats, *output.followups]
-    texts += [
+    texts.extend(
         field
         for item in output.items
         for field in (item.headline, item.explanation, item.tradeoff or "")
-    ]
-    if not all(grounded_text(text, allowed, claims) for text in texts):
+    )
+    return texts
+
+
+def _known_narration_ids(bundle: AnalysisBundle, output: NarrationOutput) -> bool:
+    input_ids = {item.item_id for item in bundle.items}
+    return all(item.item_id in input_ids for item in output.items)
+
+
+def validate_narration(
+    raw: str, bundle: AnalysisBundle, claims: list[str]
+) -> tuple[NarrationOutput | None, str | None]:
+    """Return validated output or a reason code; no repair call is attempted."""
+    output, reason = _validated_narration(raw)
+    if output is None:
+        return None, reason
+    if not _known_narration_ids(bundle, output):
+        return None, "UNGROUNDED_ID"
+    allowed = allowed_numbers(bundle)
+    if not all(grounded_text(text, allowed, claims) for text in _narration_texts(output)):
         return None, "UNGROUNDED_TEXT"
     return output, None
 

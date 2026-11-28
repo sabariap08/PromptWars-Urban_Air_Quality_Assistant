@@ -7,10 +7,11 @@ from datetime import datetime
 from typing import cast
 from zoneinfo import ZoneInfo
 
+from app.domain._time_fields import zone_for
 from app.domain.exposure import exposure_range
 from app.domain.models import CommuteComparison, HourPoint, ModeResult, Range
 from app.domain.numeric import round_significant, weighted_window_mean
-from app.domain.time_windows import as_utc, hour_offset, next_occurrence, resolve_timezone
+from app.domain.time_windows import as_utc, hour_offset, next_occurrence
 
 MODE_TO_ENVIRONMENT = {
     "walk": "walk",
@@ -41,14 +42,6 @@ def commute_modes(current_mode: str, factors: dict[str, object]) -> list[str]:
     return baseline + [mode for mode in options if mode != current_mode]
 
 
-def _zone_for(timezone: str | ZoneInfo | None) -> ZoneInfo:
-    if timezone is None:
-        return ZoneInfo("UTC")
-    if isinstance(timezone, ZoneInfo):
-        return timezone
-    return resolve_timezone(timezone)[0]
-
-
 def trip_pm_mean(
     hours: Sequence[HourPoint],
     routine: dict[str, object],
@@ -56,7 +49,7 @@ def trip_pm_mean(
     timezone: str | ZoneInfo | None = None,
 ) -> float:
     """Return the mean PM2.5 during a routine's next occurrence in the forecast."""
-    zone = _zone_for(timezone)
+    zone = zone_for(timezone)
     start = next_occurrence(str(routine["usual_start"]), as_utc(now), zone)
     offset = hour_offset(hours, start, zone)
     values = [point.values.get("pm2_5") for point in hours]

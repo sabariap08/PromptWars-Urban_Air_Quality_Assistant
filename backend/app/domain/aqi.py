@@ -23,14 +23,6 @@ __all__ = [
     "uses_open_band",
 ]
 
-POLLUTANT_KEYS = {
-    "pm2_5": "pm2_5",
-    "pm10": "pm10",
-    "nitrogen_dioxide": "nitrogen_dioxide",
-    "sulphur_dioxide": "sulphur_dioxide",
-    "ozone": "ozone",
-    "carbon_monoxide": "carbon_monoxide",
-}
 MIN_HOURS_24H = 16
 MIN_HOURS_8H = 6
 HOURS_24H = 24

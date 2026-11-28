@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import cast
-from zoneinfo import ZoneInfo
 
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.domain.indoor import audit_indoor, window_scheduler
-from app.domain.models import CommuteComparison, HourPoint, ImpactLedger, ShiftDecision
+from app.domain.models import ShiftDecision
 from app.domain.recommendations import build_recommendations
 from app.domain.time_windows import resolve_timezone
 from app.repositories.interfaces import Repositories
@@ -23,7 +22,6 @@ from app.services.llm.narrator import NarrationService
 from app.services.plan_assembly import build_commutes, build_plan_record
 from app.services.plan_bundle import build_bundle
 from app.services.plan_context import hours_from_payload, mean_pm
-from app.services.plan_impact import build_impact
 
 __all__ = ["PlanService", "build_bundle", "hours_from_payload", "mean_pm"]
 
@@ -156,21 +154,3 @@ class PlanService:
                 reason,
             )
         )
-
-    @staticmethod
-    def _commutes(
-        household: dict[str, object], hours: list[HourPoint], now: datetime, zone: ZoneInfo
-    ) -> list[CommuteComparison]:
-        """Compare commute modes for every commute routine in a household."""
-        return build_commutes(household, hours, now, zone)
-
-    @staticmethod
-    def _impact(
-        decisions: list[ShiftDecision],
-        household: dict[str, object],
-        pm: float,
-        commutes: list[CommuteComparison],
-        low_confidence: bool,
-    ) -> ImpactLedger:
-        """Build the impact ledger for a plan."""
-        return build_impact(decisions, household, pm, commutes, low_confidence)

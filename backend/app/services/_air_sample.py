@@ -6,22 +6,11 @@ import math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from app.domain._variables import AIR_VARIABLES, WEATHER_VARIABLES
 from app.domain.time_windows import local_iso
 
-AIR_KEYS = (
-    "pm2_5",
-    "pm10",
-    "nitrogen_dioxide",
-    "sulphur_dioxide",
-    "ozone",
-    "carbon_monoxide",
-)
-WEATHER_KEYS = (
-    "temperature_2m",
-    "relative_humidity_2m",
-    "wind_speed_10m",
-    "boundary_layer_height",
-)
+AIR_KEYS = AIR_VARIABLES
+WEATHER_KEYS = WEATHER_VARIABLES
 
 
 def sample_hour_values(stamp: datetime) -> dict[str, float]:
