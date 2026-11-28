@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest",
+    "test:coverage": "vitest --run --coverage",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "generate:schema": "python scripts/dump_openapi.py",

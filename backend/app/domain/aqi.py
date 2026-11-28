@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from datetime import datetime
 from typing import cast
 from zoneinfo import ZoneInfo
 
+from app.domain._aqi_math import category_for, interpolate, tail_mean, uses_open_band
+from app.domain._aqi_outlook import horizon_labels, winter_smog_indicator
 from app.domain._aqi_windows import _window_end, _window_label
 from app.domain.models import AqiOutlook, AqiResult, HourPoint
 from app.domain.numeric import clamp
@@ -28,46 +29,6 @@ MIN_HOURS_8H = 6
 HOURS_24H = 24
 MIN_SUB_INDICES = 3
 OZONE_1H_THRESHOLD = 208.0
-
-
-def tail_mean(values: Sequence[float | None], hours: int, minimum: int) -> float | None:
-    """Return the mean of the last ``hours`` values if at least ``minimum`` are present."""
-    window = [value for value in values[-hours:] if value is not None]
-    return sum(window) / len(window) if len(window) >= minimum else None
-
-
-def interpolate(concentration: float, bands: Sequence[dict[str, object]]) -> int:
-    """Linear interpolation using truncated concentrations, per CPCB methodology."""
-    value = math.floor(concentration)
-    for band in bands:
-        low = cast(float, band["conc_low"])
-        high = cast(float | None, band["conc_high"])
-        aqi_low = cast(float, band["aqi_low"])
-        if high is None and value >= low:
-            return int(aqi_low)
-        if high is not None and value <= high:
-            span = high - low
-            if span <= 0:
-                return int(aqi_low)
-            fraction = (value - low) / span
-            return round(aqi_low + fraction * (cast(float, band["aqi_high"]) - aqi_low))
-    return int(cast(float, bands[-1]["aqi_high"]))
-
-
-def uses_open_band(concentration: float, bands: Sequence[dict[str, object]]) -> bool:
-    """Return whether a truncated concentration reaches the final open-ended band."""
-    value = math.floor(concentration)
-    return any(
-        band["conc_high"] is None and value >= cast(float, band["conc_low"]) for band in bands
-    )
-
-
-def category_for(value: int, categories: Sequence[dict[str, object]]) -> tuple[str, str]:
-    """Return the name and code for an AQI value, falling back to the last category."""
-    for category in categories:
-        if cast(int, category["min"]) <= value <= cast(int, category["max"]):
-            return str(category["name"]), str(category["code"])
-    return cast(str, categories[-1]["name"]), cast(str, categories[-1]["code"])
 
 
 def _sub_index(
@@ -120,21 +81,26 @@ def _score(
 
 
 def _outlook(
-    future: Sequence[HourPoint], breakpoints: dict[str, object], zone: ZoneInfo
+    future: Sequence[HourPoint],
+    breakpoints: dict[str, object],
+    zone: ZoneInfo,
+    reference: datetime,
 ) -> AqiOutlook | None:
     if not future:
         return None
     value, category, code, dominant, _, _ = _score(future, breakpoints)
-    label = (
-        f"next 24 h from {format_clock(future[0].timestamp, zone)} "
-        f"to {format_clock(future[-1].timestamp, zone)}"
-    )
+    window_label, explicit_horizon = horizon_labels(future, zone, reference)
+    lingering_hours, lingering_note = winter_smog_indicator(future, breakpoints)
     return AqiOutlook(
-        window_label=label,
+        window_label=window_label,
+        horizon_label=explicit_horizon or window_label,
+        explicit_horizon=explicit_horizon,
         value=value,
         category=category,
         category_code=code,
         dominant_pollutant=dominant,
+        lingering_hours=lingering_hours,
+        lingering_note=lingering_note,
     )
 
 
@@ -151,7 +117,7 @@ def _window_and_outlook(
         past, future = split_windows(hours, now, zone)
         window = past
         if include_outlook:
-            outlook = _outlook(future, breakpoints, zone)
+            outlook = _outlook(future, breakpoints, zone, now)
     return window, outlook
 
 

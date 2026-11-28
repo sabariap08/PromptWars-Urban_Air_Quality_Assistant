@@ -3,7 +3,7 @@
     "schemas": {
       "AqiOutlook": {
         "additionalProperties": false,
-        "description": "Indicative next-24h AQI outlook.",
+        "description": "Describe an indicative next-24-hour AQI outlook with local horizon labels.",
         "properties": {
           "category": {
             "default": "Unavailable",
@@ -26,10 +26,48 @@
             ],
             "title": "Dominant Pollutant"
           },
+          "explicit_horizon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicit Horizon"
+          },
+          "horizon_label": {
+            "default": "next 24 h",
+            "title": "Horizon Label",
+            "type": "string"
+          },
           "label": {
             "default": "Next 24 h outlook, indicative forecast (modeled)",
             "title": "Label",
             "type": "string"
+          },
+          "lingering_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lingering Hours"
+          },
+          "lingering_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lingering Note"
           },
           "value": {
             "anyOf": [
@@ -55,7 +93,7 @@
       },
       "AqiResult": {
         "additionalProperties": false,
-        "description": "CPCB-style indicative AQI result.",
+        "description": "Carry a computed CPCB-style AQI result with reasons, window, and optional outlook.",
         "properties": {
           "category": {
             "default": "Unavailable",
@@ -150,7 +188,7 @@
       },
       "AskOut": {
         "additionalProperties": false,
-        "description": "Grounded follow-up question response.",
+        "description": "Serialize a grounded answer with evidence IDs and its generation mode.",
         "properties": {
           "answer": {
             "title": "Answer",
@@ -188,7 +226,7 @@
       },
       "AskRequest": {
         "additionalProperties": false,
-        "description": "Grounded follow-up question request.",
+        "description": "Validate a bounded follow-up question from the client.",
         "properties": {
           "question": {
             "maxLength": 300,
@@ -205,7 +243,7 @@
       },
       "CommunitySummary": {
         "additionalProperties": false,
-        "description": "K-anonymized community aggregate summary.",
+        "description": "Carry k-anonymous community action counts or a privacy message when hidden.",
         "properties": {
           "action_counts": {
             "additionalProperties": {
@@ -237,7 +275,7 @@
       },
       "Evidence": {
         "additionalProperties": false,
-        "description": "Evidence metadata attached to a recommendation.",
+        "description": "Record rule identifiers, sources, provenance, and assumptions for evidence.",
         "properties": {
           "assumptions": {
             "items": {
@@ -278,7 +316,7 @@
       },
       "ForecastOut": {
         "additionalProperties": false,
-        "description": "Forecast response including AQI, provenance, and confidence fields.",
+        "description": "Serialize a forecast with provenance, confidence, and hourly values.",
         "properties": {
           "aqi": {
             "$ref": "#/components/schemas/AqiResult"
@@ -391,7 +429,7 @@
       },
       "HealthOut": {
         "additionalProperties": false,
-        "description": "Health endpoint response.",
+        "description": "Serialize a liveness status and API version.",
         "properties": {
           "status": {
             "title": "Status",
@@ -411,7 +449,7 @@
       },
       "HourOut": {
         "additionalProperties": false,
-        "description": "Hourly forecast point returned by the API.",
+        "description": "Serialize one forecast hour with optional pollutant and weather values.",
         "properties": {
           "boundary_layer_height": {
             "anyOf": [
@@ -543,7 +581,7 @@
       },
       "HouseholdCreate": {
         "additionalProperties": false,
-        "description": "Request payload for creating or replacing a household.",
+        "description": "Validate household intake with members, routines, housing, and code.",
         "properties": {
           "community_code": {
             "anyOf": [
@@ -591,7 +629,7 @@
       },
       "HouseholdOut": {
         "additionalProperties": false,
-        "description": "Household response returned by create/get/replace endpoints.",
+        "description": "Serialize a stored household with timestamps and optional one-time token.",
         "properties": {
           "community_code": {
             "anyOf": [
@@ -678,7 +716,7 @@
       },
       "Housing": {
         "additionalProperties": false,
-        "description": "Indoor housing factors that influence source-reduction advice.",
+        "description": "Validate housing and source questionnaire answers.",
         "properties": {
           "cooking_exhaust": {
             "title": "Cooking Exhaust",
@@ -753,7 +791,7 @@
       },
       "ImpactItem": {
         "additionalProperties": false,
-        "description": "Impact summary for a single recommendation.",
+        "description": "Carry optional exposure, change, CO2e, and note fields for one recommendation.",
         "properties": {
           "co2e_g": {
             "anyOf": [
@@ -802,7 +840,7 @@
       },
       "ImpactLedger": {
         "additionalProperties": false,
-        "description": "Plan impact ledger with ranges and caveats.",
+        "description": "Carry baseline versus plan exposure and impact ranges with limitations.",
         "properties": {
           "assumptions": {
             "items": {
@@ -853,7 +891,7 @@
       },
       "IndoorAuditOut": {
         "additionalProperties": false,
-        "description": "Response payload for an indoor audit.",
+        "description": "Serialize indoor fixes and heuristic ventilation with timezone labels.",
         "properties": {
           "fixes": {
             "items": {
@@ -902,7 +940,7 @@
       },
       "IndoorAuditRequest": {
         "additionalProperties": false,
-        "description": "Request payload for an indoor source and ventilation audit.",
+        "description": "Validate indoor audit housing, coordinates, and optional timezone.",
         "properties": {
           "housing": {
             "$ref": "#/components/schemas/Housing"
@@ -941,7 +979,7 @@
       },
       "IndoorFix": {
         "additionalProperties": false,
-        "description": "Ranked indoor source-reduction action.",
+        "description": "Represent a triggered indoor source rule with its score and caveat.",
         "properties": {
           "benefit": {
             "title": "Benefit",
@@ -996,7 +1034,7 @@
       },
       "Location": {
         "additionalProperties": false,
-        "description": "Location payload shared by household and audit requests.",
+        "description": "Validate a location's display name, coordinates, and optional timezone.",
         "properties": {
           "display_name": {
             "maxLength": 120,
@@ -1038,7 +1076,7 @@
       },
       "LocationResult": {
         "additionalProperties": false,
-        "description": "Geocoding search result.",
+        "description": "Serialize one geocoding result returned to clients.",
         "properties": {
           "admin1": {
             "anyOf": [
@@ -1101,7 +1139,7 @@
       },
       "Member": {
         "additionalProperties": false,
-        "description": "Household member profile used for exposure planning.",
+        "description": "Validate a household member identifier, age band, and sensitivity flag.",
         "properties": {
           "age_band": {
             "enum": [
@@ -1134,7 +1172,7 @@
       },
       "ModeResult": {
         "additionalProperties": false,
-        "description": "Commute mode comparison result.",
+        "description": "Describe one ranked commute mode with time, exposure, and CO2e ranges.",
         "properties": {
           "co2e_g": {
             "$ref": "#/components/schemas/Range"
@@ -1172,7 +1210,7 @@
       },
       "NarrationOut": {
         "additionalProperties": false,
-        "description": "Narration payload attached to a generated plan.",
+        "description": "Serialize narration output with mode, caveats, and follow-ups.",
         "properties": {
           "caveats": {
             "items": {
@@ -1232,7 +1270,7 @@
       },
       "PlanOut": {
         "additionalProperties": false,
-        "description": "Generated plan response.",
+        "description": "Serialize a generated plan with AQI, recommendations, impact, and status.",
         "properties": {
           "aqi": {
             "$ref": "#/components/schemas/AqiResult"
@@ -1300,7 +1338,7 @@
       },
       "PlanRequest": {
         "additionalProperties": false,
-        "description": "Request to generate a plan for a household.",
+        "description": "Validate an optional bounded user note for plan generation.",
         "properties": {
           "user_note": {
             "default": "",
@@ -1314,7 +1352,7 @@
       },
       "PledgeOut": {
         "additionalProperties": false,
-        "description": "Community pledge response.",
+        "description": "Serialize whether a pledge was recorded and the current summary.",
         "properties": {
           "recorded": {
             "title": "Recorded",
@@ -1333,7 +1371,7 @@
       },
       "PledgeRequest": {
         "additionalProperties": false,
-        "description": "Community pledge request.",
+        "description": "Validate a community code and known-shape action identifier.",
         "properties": {
           "action_id": {
             "maxLength": 60,
@@ -1354,9 +1392,88 @@
         "title": "PledgeRequest",
         "type": "object"
       },
+      "ProfileParseOut": {
+        "additionalProperties": false,
+        "description": "Serialize a parsed profile or the safe deterministic fallback.",
+        "properties": {
+          "mode": {
+            "enum": [
+              "parsed",
+              "fallback"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/HouseholdCreate"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "profile"
+        ],
+        "title": "ProfileParseOut",
+        "type": "object"
+      },
+      "ProfileParseRequest": {
+        "additionalProperties": false,
+        "description": "Validate the four required free-text profile answers.",
+        "properties": {
+          "housing": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Housing",
+            "type": "string"
+          },
+          "location": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Location",
+            "type": "string"
+          },
+          "members": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Members",
+            "type": "string"
+          },
+          "routines": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Routines",
+            "type": "string"
+          }
+        },
+        "required": [
+          "members",
+          "routines",
+          "housing",
+          "location"
+        ],
+        "title": "ProfileParseRequest",
+        "type": "object"
+      },
       "Range": {
         "additionalProperties": false,
-        "description": "Low/high numeric range.",
+        "description": "Represent a low/high numeric interval used by exposure and impact models.",
         "properties": {
           "high": {
             "title": "High",
@@ -1376,7 +1493,7 @@
       },
       "Recommendation": {
         "additionalProperties": false,
-        "description": "Typed recommendation shown to the user and passed to LLM.",
+        "description": "Represent one ranked recommendation with facts, evidence, and confidence.",
         "properties": {
           "action": {
             "title": "Action",
@@ -1459,7 +1576,7 @@
       },
       "Routine": {
         "additionalProperties": false,
-        "description": "Recurring activity that may be shifted by the planner.",
+        "description": "Validate a flexible routine's activity, timing, mode, and distance.",
         "properties": {
           "activity": {
             "enum": [
@@ -1545,7 +1662,7 @@
       },
       "SimulateOut": {
         "additionalProperties": false,
-        "description": "Counterfactual commute simulation response.",
+        "description": "Serialize a commute simulation with mode ranges and stated limitations.",
         "properties": {
           "assumptions": {
             "items": {
@@ -1607,7 +1724,7 @@
       },
       "SimulateRequest": {
         "additionalProperties": false,
-        "description": "Counterfactual commute simulation request.",
+        "description": "Validate two commute options and the shared trip distance.",
         "properties": {
           "distance_km": {
             "exclusiveMinimum": 0.0,
@@ -1661,7 +1778,7 @@
       },
       "StatusOut": {
         "additionalProperties": false,
-        "description": "Runtime status endpoint response.",
+        "description": "Serialize provider, database, AI, and forecast-age status flags.",
         "properties": {
           "ai": {
             "title": "Ai",
@@ -1741,7 +1858,7 @@
       },
       "VentWindow": {
         "additionalProperties": false,
-        "description": "Suggested ventilation window heuristic.",
+        "description": "Describe a heuristic ventilation window with local times and advice.",
         "properties": {
           "advice": {
             "title": "Advice",
@@ -1785,7 +1902,7 @@
   "paths": {
     "/api/v1/air/forecast": {
       "get": {
-        "description": "Forecast.",
+        "description": "Validate the requested coordinates and timezone and return an enriched forecast.\n\nCoordinates come from query parameters; invalid timezones raise ``ApiError`` and provider\nfailures surface as ``ApiError`` from the air service.",
         "operationId": "forecast_api_v1_air_forecast_get",
         "parameters": [
           {
@@ -1857,7 +1974,7 @@
     },
     "/api/v1/community/{code}/summary": {
       "get": {
-        "description": "Summary.",
+        "description": "Return the k-anonymous community summary for a community code.\n\nArgs:\n    code: Community identifier whose pledges are aggregated.\n    services: Injected service container.\n\nReturns:\n    A JSON-safe summary that hides counts below the anonymity threshold.",
         "operationId": "summary_api_v1_community__code__summary_get",
         "parameters": [
           {
@@ -1902,7 +2019,7 @@
     },
     "/api/v1/health": {
       "get": {
-        "description": "Health.",
+        "description": "Return a minimal liveness response with the API version.",
         "operationId": "health_api_v1_health_get",
         "responses": {
           "200": {
@@ -1924,7 +2041,7 @@
     },
     "/api/v1/households": {
       "post": {
-        "description": "Create household.",
+        "description": "Create a household with a one-time bearer token and return it.\n\nRaises:\n    ApiError: If the supplied location timezone is invalid.",
         "operationId": "create_household_api_v1_households_post",
         "requestBody": {
           "content": {
@@ -1966,7 +2083,7 @@
     },
     "/api/v1/households/{household_id}": {
       "get": {
-        "description": "Get household.",
+        "description": "Return an authenticated household without exposing its token hash.\n\nRaises:\n    ApiError: If the bearer token is missing or invalid.",
         "operationId": "get_household_api_v1_households__household_id__get",
         "parameters": [
           {
@@ -2023,7 +2140,7 @@
         ]
       },
       "put": {
-        "description": "Replace household.",
+        "description": "Replace an authenticated household's mutable fields.\n\nRaises:\n    ApiError: If authentication fails; RuntimeError if the repository update fails.",
         "operationId": "replace_household_api_v1_households__household_id__put",
         "parameters": [
           {
@@ -2092,7 +2209,7 @@
     },
     "/api/v1/households/{household_id}/ask": {
       "post": {
-        "description": "Ask.",
+        "description": "Answer a grounded follow-up using the household's latest plan.\n\nRaises:\n    ApiError: If authentication fails, no plan exists, or the LLM rate limit is exceeded.",
         "operationId": "ask_api_v1_households__household_id__ask_post",
         "parameters": [
           {
@@ -2161,7 +2278,7 @@
     },
     "/api/v1/households/{household_id}/plan": {
       "post": {
-        "description": "Create plan.",
+        "description": "Create and persist a plan for an authenticated household.\n\nRaises:\n    ApiError: If authentication fails or the LLM rate limit is exceeded.",
         "operationId": "create_plan_api_v1_households__household_id__plan_post",
         "parameters": [
           {
@@ -2230,7 +2347,7 @@
     },
     "/api/v1/households/{household_id}/pledges": {
       "post": {
-        "description": "Pledge.",
+        "description": "Record a pseudonymous pledge and return the resulting community summary.\n\nArgs:\n    household_id: Authenticated household identifier.\n    payload: Community code and action identifier to pledge.\n    response: Response whose status is set to 200 when the pledge already existed.\n    authorization: Bearer token header used for household authentication.\n    services: Injected service container.\n\nReturns:\n    Whether the pledge was newly recorded plus the updated summary.\n\nRaises:\n    ApiError: If authentication fails or the action is unknown.",
         "operationId": "pledge_api_v1_households__household_id__pledges_post",
         "parameters": [
           {
@@ -2299,7 +2416,7 @@
     },
     "/api/v1/households/{household_id}/simulate": {
       "post": {
-        "description": "Simulate.",
+        "description": "Compare two commute options for an authenticated household.\n\nRaises:\n    ApiError: If authentication fails, the household or routine is missing.",
         "operationId": "simulate_api_v1_households__household_id__simulate_post",
         "parameters": [
           {
@@ -2368,7 +2485,7 @@
     },
     "/api/v1/indoor/audit": {
       "post": {
-        "description": "Audit.",
+        "description": "Audit indoor sources for submitted housing and return ranked fixes.",
         "operationId": "audit_api_v1_indoor_audit_post",
         "requestBody": {
           "content": {
@@ -2410,7 +2527,7 @@
     },
     "/api/v1/locations/search": {
       "get": {
-        "description": "Search.",
+        "description": "Return up to eight cached location matches for a normalized query.\n\nRaises:\n    ApiError: If the geocoding provider fails in production; demo mode returns no matches.",
         "operationId": "search_api_v1_locations_search_get",
         "parameters": [
           {
@@ -2457,9 +2574,51 @@
         ]
       }
     },
+    "/api/v1/profile/parse": {
+      "post": {
+        "description": "Parse free-text household answers without model calls or stored state.",
+        "operationId": "parse_profile_api_v1_profile_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileParseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse Profile",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
     "/api/v1/status": {
       "get": {
-        "description": "Status.",
+        "description": "Return provider, database, and AI configuration status without secrets.",
         "operationId": "status_api_v1_status_get",
         "responses": {
           "200": {

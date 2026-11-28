@@ -50,9 +50,25 @@ def numbers_in(value: object) -> set[str]:
     return set()
 
 
+def _fraction_percentages(value: object) -> set[str]:
+    percentages: set[str] = set()
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, float) and 0.0 <= item <= 1.0:
+            percentages.add(normalize_number(str(item * 100)))
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+    return percentages
+
+
 def allowed_numbers(bundle: AnalysisBundle) -> set[str]:
     """Return numbers allowed in model text from the bundle and small ordinals."""
-    allowed = numbers_in(bundle.model_dump(mode="json"))
+    facts = bundle.model_dump(mode="json")
+    allowed = numbers_in(facts)
+    allowed.update(_fraction_percentages(facts))
     allowed.update(str(number) for number in range(0, 11))
     return allowed
 

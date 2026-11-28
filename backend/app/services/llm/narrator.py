@@ -45,10 +45,18 @@ class NarrationService:
             }
         )
 
+    def _cache_record(self, cached: dict[str, object]) -> dict[str, object]:
+        """Normalize legacy double-wrapped cache documents into the current record shape."""
+        output = cached.get("output")
+        if isinstance(output, dict) and "output" in output and "mode" in output:
+            return cast(dict[str, object], output)
+        return cached
+
     async def _cached(self, cached: dict[str, object]) -> tuple[NarrationOutput, str, str | None]:
         """Return a validated narration result read from the cache."""
-        output = NarrationOutput.model_validate(cached["output"])
-        return output, str(cached["mode"]), cast(str | None, cached.get("reason_code"))
+        record = self._cache_record(cached)
+        output = NarrationOutput.model_validate(record["output"])
+        return output, str(record["mode"]), cast(str | None, record.get("reason_code"))
 
     async def _fallback(
         self, key: str, bundle: AnalysisBundle, reason: str | None, cache: bool

@@ -67,6 +67,7 @@ def build_commutes(
 
 def _data_notes(inputs: PlanRecordInputs) -> dict[str, object]:
     """Build the plan data-notes section from forecast and timezone context."""
+    outlook = inputs.aqi.outlook
     return {
         "provider": inputs.forecast["source"],
         "provenance": inputs.forecast["provenance"],
@@ -74,6 +75,8 @@ def _data_notes(inputs: PlanRecordInputs) -> dict[str, object]:
         "completeness": inputs.forecast["completeness"],
         "label": inputs.aqi.label,
         "aqi_window_label": inputs.aqi.window_label,
+        "outlook": outlook.horizon_label if outlook else "Not available",
+        "smog_context": outlook.lingering_note if outlook else None,
         "timezone": inputs.prepared.zone.key,
         "timezone_defaulted": inputs.prepared.defaulted,
         "timezone_abbreviation": abbreviation(inputs.reference, inputs.prepared.zone),

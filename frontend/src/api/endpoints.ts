@@ -12,6 +12,8 @@ import type {
   LocationResult,
   Mode,
   Plan,
+  ProfileParse,
+  ProfileParseRequest,
   Simulation,
   Status,
 } from '../types/api'
@@ -37,6 +39,11 @@ export function searchLocations(query: string): Promise<LocationResult[]> {
 /** Creates a household and returns its access token on success. */
 export function createHousehold(body: HouseholdInput): Promise<Household> {
   return request<Household>('/households', jsonBody(body))
+}
+
+/** Parses free-text household answers into a structured profile. */
+export function parseProfile(body: ProfileParseRequest): Promise<ProfileParse> {
+  return request<ProfileParse>('/profile/parse', jsonBody(body))
 }
 
 /** Loads a household using its one-time access token. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPlan, getStatus } from './client'
+import { createPlan, getStatus, parseProfile } from './client'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -25,6 +25,25 @@ describe('api client', () => {
     expect(url).toBe('/api/v1/households/h-1/plan')
     expect(new Headers(options.headers).get('Authorization')).toBe('Bearer secret-token')
     expect(JSON.parse(String(options.body))).toEqual({ user_note: 'short' })
+  })
+
+  it('posts free-text answers to the public profile parser', async () => {
+    const body = {
+      members: 'm1 adult',
+      routines: 'none',
+      housing: 'ventilation=often',
+      location: 'Delhi | 28.65, 77.23',
+    }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ mode: 'parsed', profile: {} }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await parseProfile(body)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/v1/profile/parse')
+    expect(new Headers(options.headers).get('Authorization')).toBeNull()
+    expect(JSON.parse(String(options.body))).toEqual(body)
   })
 
   it('preserves the backend error code in a typed error', async () => {

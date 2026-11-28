@@ -57,4 +57,8 @@ export type CommunitySummary = Omit<Schema<'CommunitySummary'>, 'action_counts'>
   action_counts: Record<string, number>
 }
 export type AskAnswer = Schema<'AskOut'>
+export type ProfileParseRequest = Schema<'ProfileParseRequest'>
+export type ProfileParse = Omit<Schema<'ProfileParseOut'>, 'profile'> & {
+  profile: Household
+}
 export type Status = Schema<'StatusOut'>

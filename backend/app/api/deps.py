@@ -21,6 +21,7 @@ from app.services.indoor import IndoorService
 from app.services.llm.groq_client import GroqLLMClient, LLMClient
 from app.services.llm.narrator import NarrationService
 from app.services.plan import PlanService
+from app.services.profile import ProfileService
 from app.services.simulator import SimulatorService
 
 
@@ -36,6 +37,7 @@ class Services:
     indoor: IndoorService
     simulator: SimulatorService
     community: CommunityService
+    profile: ProfileService
     http_client: httpx.AsyncClient
     mongo_client: MongoRepositories | None = None
 
@@ -77,18 +79,7 @@ def _build_llm_client(config: Settings) -> LLMClient | None:
 
 
 def create_services(config: Settings) -> Services:
-    """Build the service container for one application lifespan.
-
-    Args:
-        config: Runtime settings selecting Mongo or memory repositories and the LLM client.
-
-    Returns:
-        Fully wired services, including an optional Mongo client for startup/shutdown.
-
-    Raises:
-        RuntimeError: Propagated only if the Groq client fails outside its handled path.
-
-    """
+    """Build the fully wired service container for one application lifespan."""
     repositories, mongo = _build_repositories(config)
     http_client = httpx.AsyncClient()
     air = AirQualityService(repositories, config, http_client)
@@ -103,6 +94,7 @@ def create_services(config: Settings) -> Services:
         indoor=IndoorService(repositories, air),
         simulator=SimulatorService(repositories, air),
         community=CommunityService(repositories, config),
+        profile=ProfileService(),
         http_client=http_client,
         mongo_client=mongo,
     )

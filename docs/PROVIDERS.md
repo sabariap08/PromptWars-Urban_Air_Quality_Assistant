@@ -34,12 +34,14 @@ Request: `https://geocoding-api.open-meteo.com/v1/search?name=Delhi&count=3&lang
 
 Observed: HTTP 200; `results[]` with `id`, `name`, `latitude`, `longitude`, `country`, `admin1`, `timezone`, `population`. Country disambiguation is possible. Extra unsupported query parameters were ignored. Decision: primary geocoder, cached by normalized query. The strict API schema keeps only `id`, `name`, `latitude`, `longitude`, `country`, `admin1` and `timezone`; extra provider fields are dropped.
 
-## Groq — NOT VERIFIED (no credentials)
+## Groq — PASS (live account verification, 2026-11-28)
 
-- `GET https://api.groq.com/openai/v1/models` without a key returned **401** (real request, 2026-11-27).
-- No `GROQ_API_KEY` and no `GROQ_MODEL` are present in the environment, so model availability, JSON-mode behavior, token and rate limits for this account could not be confirmed.
-- Public model documentation lists IDs such as `llama-3.1-8b-instant`, `llama-3.3-70b-versatile` and `openai/gpt-oss-20b`, with per-account limits shown as "ContactSales"/plan dependent. These are **not** treated as verified for this deployment.
-- Decision: no model is hardcoded in the application. `GROQ_MODEL` must be set by the operator after checking `/v1/models` with their key. If key or model is absent, narration and follow-ups use the deterministic fallback and the UI says so.
+- A user-provided key and model are configured only in ignored local `backend/.env`; no secret is committed, printed, or copied into docs.
+- `GET https://api.groq.com/openai/v1/models` with the configured key returned **200**, and `qwen/qwen3.8-27b` was present in the model list.
+- Direct chat completion and the application's `POST /api/v1/households/{id}/plan` flow both succeeded; live plan reported `narration_mode: "ai"` with no fallback reason.
+- The application's `POST /api/v1/households/{id}/ask` flow also succeeded after prompt hardening (`PROMPT_VERSION = "2026-11-28-v1"`, answer limit of 400 characters and at most five evidence IDs).
+- A sanitized real response is preserved in `docs/samples/plan_ai_example.json`; household IDs and timestamps were normalized and no token or key appears in the sample.
+- Decision: `GROQ_MODEL` remains operator-controlled and no model is hardcoded. If key or model is absent, narration and follow-ups use the deterministic fallback and the UI says so. Per-account quotas were not exhausted, so rate-limit behavior beyond the enforced application window was not tested.
 
 ## MongoDB Atlas — PASS (configured existing database)
 

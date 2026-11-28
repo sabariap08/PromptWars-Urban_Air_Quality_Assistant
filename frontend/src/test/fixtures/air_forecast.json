@@ -36,6 +36,7 @@
     "window_label": "last 24 h to 15:00 IST",
     "outlook": {
       "window_label": "next 24 h from 16:00 IST to 15:00 IST",
+      "horizon_label": "tomorrow morning 06:00 IST to 12:00 IST",
       "value": 249,
       "category": "Poor",
       "category_code": "poor",

@@ -3,6 +3,13 @@ import { formatLocalTime, formatTime, formatTimeZoneLabel } from '../../../utils
 
 type Props = { plan: Plan; forecast: Forecast | null; household: Household }
 
+function firstText(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string') return value
+  }
+  return null
+}
+
 function ContextFacts({
   plan,
   forecast,
@@ -14,8 +21,9 @@ function ContextFacts({
   zoneLabel: string
   localTimeText: string
 }) {
-  const outlook = typeof plan.data_notes.outlook === 'string' ? plan.data_notes.outlook : null
-  const windowLabel = plan.aqi.window_label ?? plan.aqi.window_end ?? null
+  const outlook = firstText(plan.data_notes.outlook)
+  const smogContext = firstText(plan.data_notes.smog_context)
+  const windowLabel = firstText(plan.aqi.window_label, plan.aqi.window_end)
   return (
     <>
       <dl className="facts facts--context">
@@ -36,6 +44,7 @@ function ContextFacts({
           <dd>{outlook ?? 'Not available'}</dd>
         </div>
       </dl>
+      {smogContext ? <p className="muted">{smogContext}</p> : null}
       {forecast?.timezone_defaulted ? (
         <p className="muted">
           Time zone was defaulted; local times are approximate for this location.

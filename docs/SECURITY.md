@@ -50,7 +50,7 @@
 
 ## Residual risks
 
-- Groq was not verified because credentials were unavailable. MongoDB Atlas connectivity and indexes were verified with the ignored local `backend/.env`; the credentials are not committed or logged.
+- Groq was live-verified with ignored local credentials in `backend/.env` on 2026-11-28; no key, token or raw model response is committed or logged. MongoDB Atlas connectivity and indexes were verified with the same ignored file; credentials are not committed or logged.
 - Rate-limit counters are process-local in this prototype; a multi-instance deployment needs shared storage.
 - Trusted proxy IPs must be configured correctly; an untrusted client cannot spoof `X-Forwarded-For`, but a misconfigured deployment can.
 - Session storage protects against long-lived browser persistence but not against a compromised active tab.

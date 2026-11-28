@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from pymongo.asynchronous.collection import AsyncCollection
 
 from app.repositories import mongo as _mongo
@@ -25,12 +27,15 @@ class MongoNarrations:
 
     async def put(self, key: str, output: Document, ttl_seconds: int) -> None:
         """Upsert output under ``key`` with an expiry derived from ``ttl_seconds``."""
+        narration = cast(Document, output["output"])
         await self.collection.update_one(
             {"key": key},
             {
                 "$set": {
                     "key": key,
-                    "output": output,
+                    "output": narration,
+                    "mode": output.get("mode", "fallback"),
+                    "reason_code": output.get("reason_code"),
                     "ttl_seconds": ttl_seconds,
                     "expires_at": _mongo._expiry(ttl_seconds),
                 }

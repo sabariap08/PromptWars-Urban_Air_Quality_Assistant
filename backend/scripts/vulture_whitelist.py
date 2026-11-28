@@ -1,6 +1,7 @@
 """Vulture whitelist for framework-discovered names and serialized fields."""
 
 from app.api.households import get_household, replace_household
+from app.api.profile import parse_profile
 from app.core.config import Settings
 from app.domain._model_base import DomainModel
 from app.domain.models import (
@@ -37,6 +38,7 @@ class _State:
 _WHITELIST = (
     get_household,
     replace_household,
+    parse_profile,
     api_base,
     favicon,
     root,

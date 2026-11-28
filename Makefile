@@ -1,4 +1,4 @@
-.PHONY: setup backend-install backend-test backend-lint backend-typecheck backend-run frontend-install frontend-test frontend-build frontend-lint frontend-typecheck test lint audit clean dist-zip
+.PHONY: setup backend-install backend-test backend-lint backend-typecheck backend-quality backend-coverage backend-audit backend-run frontend-install frontend-test frontend-coverage frontend-build frontend-lint frontend-typecheck frontend-audit test lint audit gate clean dist-zip
 
 BACKEND := backend
 FRONTEND := frontend
@@ -36,11 +36,32 @@ frontend-lint:
 frontend-typecheck:
 	npm --prefix $(FRONTEND) run typecheck
 
+backend-quality:
+	cd $(BACKEND) && python -m scripts.audit_quality
+	cd $(BACKEND) && python -m scripts.audit_statements
+	cd $(BACKEND) && python -m radon cc -n C app
+	cd $(BACKEND) && python -m pylint --disable=all --enable=duplicate-code app
+
+backend-coverage:
+	cd $(BACKEND) && python -m pytest -q --cov=app --cov-report=term --cov-fail-under=96
+
+backend-audit:
+	cd $(BACKEND) && python -m pip_audit -r requirements.lock.txt --disable-pip --no-deps --progress-spinner off --timeout 60
+
+frontend-coverage:
+	npm --prefix $(FRONTEND) run test:coverage
+
+frontend-audit:
+	npm --prefix $(FRONTEND) audit --audit-level=high
+
 test: backend-test frontend-test
 
 lint: backend-lint backend-typecheck frontend-lint frontend-typecheck
 
-audit: lint test frontend-build
+audit: gate
+
+gate:
+	python scripts/gate.py
 
 clean:
 	rm -rf .cache .mypy_cache .ruff_cache .pytest_cache coverage

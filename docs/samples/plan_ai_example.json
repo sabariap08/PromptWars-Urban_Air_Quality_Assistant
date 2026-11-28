@@ -1,0 +1,704 @@
+{
+  "id": "plan-example",
+  "household_id": "household-example",
+  "generated_at": "2026-11-28T19:36:03+05:30",
+  "generated_at_label": "2026-11-28 19:36 IST",
+  "location": {
+    "display_name": "Delhi",
+    "lat": 28.6,
+    "lon": 77.2,
+    "timezone": "Asia/Kolkata",
+    "timezone_defaulted": true
+  },
+  "data_notes": {
+    "provider": "Open-Meteo Air Quality API (CAMS modeled forecast)",
+    "provenance": "modeled",
+    "fetched_at": "2026-11-28T19:36:03+05:30",
+    "completeness": 1.0,
+    "label": "CPCB-style AQI, indicative (modeled)",
+    "aqi_window_label": "last 24 h to 19:00 IST",
+    "timezone": "Asia/Kolkata",
+    "timezone_defaulted": false,
+    "timezone_abbreviation": "IST",
+    "timezone_warning": null,
+    "outlook": "tomorrow morning 06:00 IST to 12:00 IST",
+    "smog_context": "Winter-smog context: modeled poor-or-worse air persists for up to 24 hours in the next 24 h."
+  },
+  "aqi": {
+    "value": 346,
+    "category": "Very Poor",
+    "category_code": "very_poor",
+    "dominant_pollutant": "pm2_5",
+    "label": "CPCB-style AQI, indicative (modeled)",
+    "sub_indices": {
+      "pm2_5": 346,
+      "pm10": 155,
+      "nitrogen_dioxide": 86,
+      "sulphur_dioxide": 81,
+      "ozone": 120,
+      "carbon_monoxide": 100
+    },
+    "window_end": "19:00 IST",
+    "window_label": "last 24 h to 19:00 IST",
+    "outlook": {
+      "window_label": "next 24 h from 20:00 IST to 19:00 IST",
+      "value": 339,
+      "category": "Very Poor",
+      "category_code": "very_poor",
+      "dominant_pollutant": "pm2_5",
+      "label": "Next 24 h outlook, indicative forecast (modeled)",
+      "horizon_label": "tomorrow morning 06:00 IST to 12:00 IST",
+      "explicit_horizon": "tomorrow morning 06:00 IST to 12:00 IST",
+      "lingering_hours": 24,
+      "lingering_note": "Winter-smog context: modeled poor-or-worse air persists for up to 24 hours in the next 24 h."
+    },
+    "pollutants_used": 6,
+    "completeness": 1.0,
+    "reasons": []
+  },
+  "recommendations": [
+    {
+      "item_id": "shift-r1",
+      "kind": "indoor",
+      "member_id": "m1",
+      "action": "For member m1 (adult), work_commute at 2026-11-29 09:00 IST: choose an indoor or shorter version. Best outdoor window is very_poor; choose an indoor or shorter alternative.",
+      "facts": {
+        "activity": "work_commute",
+        "member_label": "member m1 (adult)",
+        "reason": "Best outdoor window is very_poor; choose an indoor or shorter alternative.",
+        "usual_start": "09:00",
+        "suggested_start": "09:00",
+        "suggested_start_local": "2026-11-29 09:00 IST",
+        "usual_exposure_low": 120.0,
+        "usual_exposure_high": 150.0,
+        "plan_exposure_low": 120.0,
+        "plan_exposure_high": 150.0,
+        "improvement": 0.18,
+        "peak_category": "very_poor"
+      },
+      "evidence": {
+        "rule_id": "PLAN-SHIFT-INDOOR",
+        "sources": [
+          "Open-Meteo Air Quality API, CAMS modeled forecast",
+          "CPCB-style AQI methodology (indicative)"
+        ],
+        "provenance": "modeled",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "Forecasts are modeled and can be wrong.",
+          "uncertainty band 0.29"
+        ]
+      },
+      "assumptions": [
+        "Forecasts are modeled and can be wrong.",
+        "whole-duration hourly means; illustrative factors"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": {
+          "low": 120.0,
+          "high": 150.0
+        },
+        "relative_change": {
+          "low": -0.2,
+          "high": 0.25
+        },
+        "co2e_g": null,
+        "note": null
+      },
+      "rank": 1
+    },
+    {
+      "item_id": "shift-r2",
+      "kind": "keep",
+      "member_id": "m2",
+      "action": "For member m2 (child), outdoor_play at 2026-11-29 16:00 IST: keep the usual time. Modeled improvement is smaller than the uncertainty band; keep the usual time.",
+      "facts": {
+        "activity": "outdoor_play",
+        "member_label": "member m2 (child)",
+        "reason": "Modeled improvement is smaller than the uncertainty band; keep the usual time.",
+        "usual_start": "16:00",
+        "suggested_start": "16:00",
+        "suggested_start_local": "2026-11-29 16:00 IST",
+        "usual_exposure_low": 76.0,
+        "usual_exposure_high": 130.0,
+        "plan_exposure_low": 76.0,
+        "plan_exposure_high": 130.0,
+        "improvement": 0.16,
+        "peak_category": "moderate"
+      },
+      "evidence": {
+        "rule_id": "PLAN-SHIFT-KEEP",
+        "sources": [
+          "Open-Meteo Air Quality API, CAMS modeled forecast",
+          "CPCB-style AQI methodology (indicative)"
+        ],
+        "provenance": "modeled",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "Forecasts are modeled and can be wrong.",
+          "uncertainty band 0.48"
+        ]
+      },
+      "assumptions": [
+        "Forecasts are modeled and can be wrong.",
+        "whole-duration hourly means; illustrative factors"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": {
+          "low": 76.0,
+          "high": 130.0
+        },
+        "relative_change": {
+          "low": -0.42,
+          "high": 0.71
+        },
+        "co2e_g": null,
+        "note": null
+      },
+      "rank": 2
+    },
+    {
+      "item_id": "indoor-IN-HEAT-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Never burn coal, charcoal or wood in a closed room. Move any such burning outdoors, keep the area ventilated, and install a carbon-monoxide alarm.",
+      "facts": {
+        "score": 62,
+        "cost_tier": "low",
+        "effort": "moderate"
+      },
+      "evidence": {
+        "rule_id": "IN-HEAT-001",
+        "sources": [
+          "Public health carbon-monoxide poisoning guidance"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "established",
+          "Safety rule: carbon monoxide is odourless. Seek emergency help for suspected exposure."
+        ]
+      },
+      "assumptions": [
+        "Safety rule: carbon monoxide is odourless. Seek emergency help for suspected exposure.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 3
+    },
+    {
+      "item_id": "indoor-IN-FILT-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Consider an appropriately sized particle filter: a box-fan filter design using a known-good filter rating, or a certified room purifier if affordable. Keep the room closed while it runs.",
+      "facts": {
+        "score": 61,
+        "cost_tier": "low",
+        "effort": "moderate"
+      },
+      "evidence": {
+        "rule_id": "IN-FILT-001",
+        "sources": [
+          "Portable air cleaner and DIY filtration guidance"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "recommended",
+          "Use a properly rated filter and a stable fan mount; do not block airflow or overload electrics. No indoor AQI is claimed."
+        ]
+      },
+      "assumptions": [
+        "Use a properly rated filter and a stable fan mount; do not block airflow or overload electrics. No indoor AQI is claimed.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 4
+    },
+    {
+      "item_id": "indoor-IN-COOK-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Use a chimney or an exhaust fan that vents outdoors while cooking, and keep it running a few minutes afterwards.",
+      "facts": {
+        "score": 59,
+        "cost_tier": "medium",
+        "effort": "moderate"
+      },
+      "evidence": {
+        "rule_id": "IN-COOK-001",
+        "sources": [
+          "CPCB indoor air and household fuel guidance (general principle: remove combustion products at source)"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "established",
+          "An exhaust must vent outdoors; a recirculating fan only moves particles around."
+        ]
+      },
+      "assumptions": [
+        "An exhaust must vent outdoors; a recirculating fan only moves particles around.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 5
+    },
+    {
+      "item_id": "indoor-IN-COOK-002",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Where practical, shift high-smoke cooking to an outdoor or well-ventilated area and plan a cleaner fuel transition; keep children away from the cooking area.",
+      "facts": {
+        "score": 57,
+        "cost_tier": "medium",
+        "effort": "hard"
+      },
+      "evidence": {
+        "rule_id": "IN-COOK-002",
+        "sources": [
+          "WHO household air pollution guidance"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "established",
+          "Fuel transitions depend on local availability and cost; no guaranteed health outcome is claimed."
+        ]
+      },
+      "assumptions": [
+        "Fuel transitions depend on local availability and cost; no guaranteed health outcome is claimed.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 6
+    },
+    {
+      "item_id": "indoor-IN-INC-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Reduce or pause incense, camphor and mosquito coils; choose non-combustion alternatives where possible.",
+      "facts": {
+        "score": 46,
+        "cost_tier": "free",
+        "effort": "easy"
+      },
+      "evidence": {
+        "rule_id": "IN-INC-001",
+        "sources": [
+          "Indoor combustion source control guidance"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "recommended",
+          "This is a source-reduction suggestion, not a measurement of indoor air."
+        ]
+      },
+      "assumptions": [
+        "This is a source-reduction suggestion, not a measurement of indoor air.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 7
+    },
+    {
+      "item_id": "indoor-IN-SWEEP-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Use a damp cloth or mop instead of dry sweeping, and let settled dust sit for a few minutes after outdoor peak hours.",
+      "facts": {
+        "score": 46,
+        "cost_tier": "free",
+        "effort": "easy"
+      },
+      "evidence": {
+        "rule_id": "IN-SWEEP-001",
+        "sources": [
+          "Household dust control guidance"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "recommended",
+          "Avoid wet methods on electrical fittings."
+        ]
+      },
+      "assumptions": [
+        "Avoid wet methods on electrical fittings.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 8
+    },
+    {
+      "item_id": "indoor-IN-VENT-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Ventilate briefly during the cleanest forecast window instead of leaving windows open all day; keep windows closed during outdoor peaks.",
+      "facts": {
+        "score": 46,
+        "cost_tier": "free",
+        "effort": "easy"
+      },
+      "evidence": {
+        "rule_id": "IN-VENT-001",
+        "sources": [
+          "Ventilation scheduling heuristic based on the supplied forecast"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "recommended",
+          "Heuristic only. Outdoor forecast values are modeled and can be wrong."
+        ]
+      },
+      "assumptions": [
+        "Heuristic only. Outdoor forecast values are modeled and can be wrong.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 9
+    },
+    {
+      "item_id": "indoor-IN-GAP-001",
+      "kind": "indoor",
+      "member_id": null,
+      "action": "Seal visible door and window gaps with inexpensive draught strips or temporary tape, especially on the windward side.",
+      "facts": {
+        "score": 43,
+        "cost_tier": "low",
+        "effort": "easy"
+      },
+      "evidence": {
+        "rule_id": "IN-GAP-001",
+        "sources": [
+          "Building envelope leakage reduction guidance"
+        ],
+        "provenance": "rule-based",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "recommended",
+          "Do not block intentional combustion appliance flues."
+        ]
+      },
+      "assumptions": [
+        "Do not block intentional combustion appliance flues.",
+        "no indoor AQI is claimed"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Source reduction; magnitude not measured."
+      },
+      "rank": 10
+    },
+    {
+      "item_id": "commute-r1",
+      "kind": "commute",
+      "member_id": "m1",
+      "action": "For the 8 km commute at 2026-11-29 09:00 IST, metro has the best modeled trade-off (16 min). Avoided CO2e vs current car only if metro is chosen.",
+      "facts": {
+        "routine_id": "r1",
+        "distance_km": 8.0,
+        "current_mode": "car",
+        "best_mode": "metro",
+        "time_label": "2026-11-29 09:00 IST",
+        "pm25_mean": 202.1,
+        "co2e_note": "Avoided CO2e vs current car only if metro is chosen.",
+        "co2e_avoided_low_g": 470.0,
+        "co2e_avoided_high_g": 880.0,
+        "modes": [
+          {
+            "mode": "metro",
+            "rank": 1,
+            "time_min": 16.0,
+            "exposure_low": 16.0,
+            "exposure_high": 39.0,
+            "co2e_low_g": 4.0,
+            "co2e_high_g": 10.0
+          },
+          {
+            "mode": "bus",
+            "rank": 2,
+            "time_min": 27.0,
+            "exposure_low": 43.0,
+            "exposure_high": 93.0,
+            "co2e_low_g": 11.0,
+            "co2e_high_g": 21.0
+          },
+          {
+            "mode": "cycle",
+            "rank": 3,
+            "time_min": 34.0,
+            "exposure_low": 100.0,
+            "exposure_high": 200.0,
+            "co2e_low_g": 0.0,
+            "co2e_high_g": 0.0
+          },
+          {
+            "mode": "car",
+            "rank": 4,
+            "time_min": 17.0,
+            "exposure_low": 10.0,
+            "exposure_high": 28.0,
+            "co2e_low_g": 480.0,
+            "co2e_high_g": 880.0
+          },
+          {
+            "mode": "two_wheeler",
+            "rank": 5,
+            "time_min": 16.0,
+            "exposure_low": 65.0,
+            "exposure_high": 130.0,
+            "co2e_low_g": 360.0,
+            "co2e_high_g": 560.0
+          },
+          {
+            "mode": "auto_rickshaw",
+            "rank": 6,
+            "time_min": 22.0,
+            "exposure_low": 40.0,
+            "exposure_high": 82.0,
+            "co2e_low_g": 720.0,
+            "co2e_high_g": 1200.0
+          },
+          {
+            "mode": "walk",
+            "rank": 7,
+            "time_min": 96.0,
+            "exposure_low": 210.0,
+            "exposure_high": 390.0,
+            "co2e_low_g": 0.0,
+            "co2e_high_g": 0.0
+          }
+        ]
+      },
+      "evidence": {
+        "rule_id": "COMMUTE-COMPARE-001",
+        "sources": [
+          "Open-Meteo Air Quality API, CAMS modeled forecast",
+          "Indicative passenger transport emission factors"
+        ],
+        "provenance": "modeled",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "illustrative exposure and emission factors; not a lifecycle assessment"
+        ]
+      },
+      "assumptions": [
+        "Avoided CO2e vs current car only if metro is chosen.",
+        "trip-window PM2.5 mean, not a 72-hour average"
+      ],
+      "confidence": "medium",
+      "impact": {
+        "exposure_index": {
+          "low": 16.0,
+          "high": 39.0
+        },
+        "relative_change": null,
+        "co2e_g": {
+          "low": 470.0,
+          "high": 880.0
+        },
+        "note": "Avoided CO2e vs current car only if metro is chosen."
+      },
+      "rank": 11
+    },
+    {
+      "item_id": "window-best",
+      "kind": "window",
+      "member_id": null,
+      "action": "Heuristic based on modeled outdoor data; not an indoor measurement. Briefly ventilate around 2026-11-29 15:00 IST-2026-11-29 16:00 IST.",
+      "facts": {
+        "mean_pm25": 77.5,
+        "category": "moderate"
+      },
+      "evidence": {
+        "rule_id": "IN-VENT-001",
+        "sources": [
+          "Open-Meteo Air Quality API, CAMS modeled forecast",
+          "ventilation scheduling heuristic"
+        ],
+        "provenance": "modeled",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "Heuristic based on modeled outdoor data; not an indoor measurement. Briefly ventilate around 2026-11-29 15:00 IST-2026-11-29 16:00 IST."
+        ]
+      },
+      "assumptions": [
+        "heuristic, modeled outdoor values; no indoor AQI is claimed"
+      ],
+      "confidence": "low",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Short ventilation at lower modeled outdoor pollution."
+      },
+      "rank": 12
+    },
+    {
+      "item_id": "community-pledge",
+      "kind": "community",
+      "member_id": null,
+      "action": "Join community Green4U by pledging one low-emission action; aggregates appear only at 5+ contributors.",
+      "facts": {
+        "community_code": "Green4U",
+        "threshold": 5
+      },
+      "evidence": {
+        "rule_id": "COMMUNITY-001",
+        "sources": [
+          "community pledge ledger"
+        ],
+        "provenance": "self-reported",
+        "fetched_at": "2026-11-28T19:36:03+05:30",
+        "assumptions": [
+          "pledges are self-reported and pseudonymised"
+        ]
+      },
+      "assumptions": [
+        "self-reported pledges; counts only, no individual references"
+      ],
+      "confidence": "low",
+      "impact": {
+        "exposure_index": null,
+        "relative_change": null,
+        "co2e_g": null,
+        "note": "Collective signal only; no direct exposure estimate."
+      },
+      "rank": 13
+    }
+  ],
+  "impact": {
+    "baseline_exposure": {
+      "low": 120.0,
+      "high": 185.0
+    },
+    "plan_exposure": {
+      "low": 80.5,
+      "high": 152.5
+    },
+    "relative_change": {
+      "low": -0.56,
+      "high": 0.27
+    },
+    "co2e_avoided_g": {
+      "low": 470.0,
+      "high": 880.0
+    },
+    "weekly_exposure_saving": {
+      "low": -230.0,
+      "high": 730.0
+    },
+    "uncertain_benefit": true,
+    "assumptions": [
+      "Illustrative exposure model, not measurement",
+      "Illustrative exposure model, not measurement"
+    ],
+    "limitations": [
+      "Illustrative model, not measurement; no absorbed dose or health effect is claimed.",
+      "Weekly figures assume this day were typical.",
+      "Forecasts are modeled and can be wrong; check a local bulletin for important decisions."
+    ]
+  },
+  "narration": {
+    "summary": "Delhi AQI 346 (Very Poor). m1: shift commute to indoor/shorter; metro best (16 min, low exposure). m2: keep 16:00 play. Indoor: no coal/wood burning, use filters/exhaust, damp sweep, seal gaps. Ventilate briefly 15:00-16:00 IST. Join Green4U pledge.",
+    "items": [
+      {
+        "item_id": "shift-r1",
+        "headline": "Shift m1 commute to indoor/shorter",
+        "explanation": "Work commute at 09:00 IST. Best outdoor window is very_poor. Usual/plan exposure 120-150. Improvement 0.18.",
+        "tradeoff": null
+      },
+      {
+        "item_id": "shift-r2",
+        "headline": "Keep m2 outdoor play at 16:00",
+        "explanation": "Outdoor play at 16:00 IST. Modeled improvement (0.16) smaller than uncertainty. Usual/plan exposure 76-130. Peak moderate.",
+        "tradeoff": null
+      },
+      {
+        "item_id": "indoor-IN-HEAT-001",
+        "headline": "No indoor coal/wood burning",
+        "explanation": "Never burn coal, charcoal or wood in closed rooms. Move outdoors, ventilate, install CO alarm. Score 62, low cost, moderate effort.",
+        "tradeoff": null
+      },
+      {
+        "item_id": "indoor-IN-FILT-001",
+        "headline": "Use particle filter",
+        "explanation": "Consider box-fan filter or certified purifier. Keep room closed while running. Score 61, low cost, moderate effort.",
+        "tradeoff": null
+      },
+      {
+        "item_id": "indoor-IN-COOK-001",
+        "headline": "Ventilate while cooking",
+        "explanation": "Use chimney/exhaust fan venting outdoors. Run a few minutes after cooking. Score 59, medium cost, moderate effort.",
+        "tradeoff": null
+      },
+      {
+        "item_id": "indoor-IN-COOK-002",
+        "headline": "Shift high-smoke cooking",
+        "explanation": "Move high-smoke cooking outdoors/well-ventilated. Plan cleaner fuel transition. Keep children away. Score 57, medium cost, hard effort.",
+        "tradeoff": null
+      }
+    ],
+    "caveats": [],
+    "followups": [],
+    "mode": "ai",
+    "reason_code": null
+  },
+  "status": {
+    "stale": false,
+    "demo_data": false,
+    "low_confidence": false,
+    "ai_mode": "ai",
+    "provider_error": null
+  }
+}

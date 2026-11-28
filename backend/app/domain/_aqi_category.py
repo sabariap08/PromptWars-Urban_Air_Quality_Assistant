@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from app.domain.aqi import category_for, interpolate
+from app.domain._aqi_math import category_for, interpolate
 
 
 def pm25_category_code(mean_pm: float, breakpoints: dict[str, object]) -> str:

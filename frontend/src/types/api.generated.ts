@@ -13,7 +13,10 @@ export interface paths {
         };
         /**
          * Forecast
-         * @description Forecast.
+         * @description Validate the requested coordinates and timezone and return an enriched forecast.
+         *
+         *     Coordinates come from query parameters; invalid timezones raise ``ApiError`` and provider
+         *     failures surface as ``ApiError`` from the air service.
          */
         get: operations["forecast_api_v1_air_forecast_get"];
         put?: never;
@@ -33,7 +36,14 @@ export interface paths {
         };
         /**
          * Summary
-         * @description Summary.
+         * @description Return the k-anonymous community summary for a community code.
+         *
+         *     Args:
+         *         code: Community identifier whose pledges are aggregated.
+         *         services: Injected service container.
+         *
+         *     Returns:
+         *         A JSON-safe summary that hides counts below the anonymity threshold.
          */
         get: operations["summary_api_v1_community__code__summary_get"];
         put?: never;
@@ -53,7 +63,7 @@ export interface paths {
         };
         /**
          * Health
-         * @description Health.
+         * @description Return a minimal liveness response with the API version.
          */
         get: operations["health_api_v1_health_get"];
         put?: never;
@@ -75,7 +85,10 @@ export interface paths {
         put?: never;
         /**
          * Create Household
-         * @description Create household.
+         * @description Create a household with a one-time bearer token and return it.
+         *
+         *     Raises:
+         *         ApiError: If the supplied location timezone is invalid.
          */
         post: operations["create_household_api_v1_households_post"];
         delete?: never;
@@ -93,12 +106,18 @@ export interface paths {
         };
         /**
          * Get Household
-         * @description Get household.
+         * @description Return an authenticated household without exposing its token hash.
+         *
+         *     Raises:
+         *         ApiError: If the bearer token is missing or invalid.
          */
         get: operations["get_household_api_v1_households__household_id__get"];
         /**
          * Replace Household
-         * @description Replace household.
+         * @description Replace an authenticated household's mutable fields.
+         *
+         *     Raises:
+         *         ApiError: If authentication fails; RuntimeError if the repository update fails.
          */
         put: operations["replace_household_api_v1_households__household_id__put"];
         post?: never;
@@ -119,7 +138,10 @@ export interface paths {
         put?: never;
         /**
          * Ask
-         * @description Ask.
+         * @description Answer a grounded follow-up using the household's latest plan.
+         *
+         *     Raises:
+         *         ApiError: If authentication fails, no plan exists, or the LLM rate limit is exceeded.
          */
         post: operations["ask_api_v1_households__household_id__ask_post"];
         delete?: never;
@@ -139,7 +161,10 @@ export interface paths {
         put?: never;
         /**
          * Create Plan
-         * @description Create plan.
+         * @description Create and persist a plan for an authenticated household.
+         *
+         *     Raises:
+         *         ApiError: If authentication fails or the LLM rate limit is exceeded.
          */
         post: operations["create_plan_api_v1_households__household_id__plan_post"];
         delete?: never;
@@ -159,7 +184,20 @@ export interface paths {
         put?: never;
         /**
          * Pledge
-         * @description Pledge.
+         * @description Record a pseudonymous pledge and return the resulting community summary.
+         *
+         *     Args:
+         *         household_id: Authenticated household identifier.
+         *         payload: Community code and action identifier to pledge.
+         *         response: Response whose status is set to 200 when the pledge already existed.
+         *         authorization: Bearer token header used for household authentication.
+         *         services: Injected service container.
+         *
+         *     Returns:
+         *         Whether the pledge was newly recorded plus the updated summary.
+         *
+         *     Raises:
+         *         ApiError: If authentication fails or the action is unknown.
          */
         post: operations["pledge_api_v1_households__household_id__pledges_post"];
         delete?: never;
@@ -179,7 +217,10 @@ export interface paths {
         put?: never;
         /**
          * Simulate
-         * @description Simulate.
+         * @description Compare two commute options for an authenticated household.
+         *
+         *     Raises:
+         *         ApiError: If authentication fails, the household or routine is missing.
          */
         post: operations["simulate_api_v1_households__household_id__simulate_post"];
         delete?: never;
@@ -199,7 +240,7 @@ export interface paths {
         put?: never;
         /**
          * Audit
-         * @description Audit.
+         * @description Audit indoor sources for submitted housing and return ranked fixes.
          */
         post: operations["audit_api_v1_indoor_audit_post"];
         delete?: never;
@@ -217,11 +258,34 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search.
+         * @description Return up to eight cached location matches for a normalized query.
+         *
+         *     Raises:
+         *         ApiError: If the geocoding provider fails in production; demo mode returns no matches.
          */
         get: operations["search_api_v1_locations_search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse Profile
+         * @description Parse free-text household answers without model calls or stored state.
+         */
+        post: operations["parse_profile_api_v1_profile_parse_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -237,7 +301,7 @@ export interface paths {
         };
         /**
          * Status
-         * @description Status.
+         * @description Return provider, database, and AI configuration status without secrets.
          */
         get: operations["status_api_v1_status_get"];
         put?: never;
@@ -254,7 +318,7 @@ export interface components {
     schemas: {
         /**
          * AqiOutlook
-         * @description Indicative next-24h AQI outlook.
+         * @description Describe an indicative next-24-hour AQI outlook with local horizon labels.
          */
         AqiOutlook: {
             /**
@@ -269,11 +333,22 @@ export interface components {
             category_code: string;
             /** Dominant Pollutant */
             dominant_pollutant?: string | null;
+            /** Explicit Horizon */
+            explicit_horizon?: string | null;
+            /**
+             * Horizon Label
+             * @default next 24 h
+             */
+            horizon_label: string;
             /**
              * Label
              * @default Next 24 h outlook, indicative forecast (modeled)
              */
             label: string;
+            /** Lingering Hours */
+            lingering_hours?: number | null;
+            /** Lingering Note */
+            lingering_note?: string | null;
             /** Value */
             value?: number | null;
             /** Window Label */
@@ -281,7 +356,7 @@ export interface components {
         };
         /**
          * AqiResult
-         * @description CPCB-style indicative AQI result.
+         * @description Carry a computed CPCB-style AQI result with reasons, window, and optional outlook.
          */
         AqiResult: {
             /**
@@ -330,7 +405,7 @@ export interface components {
         };
         /**
          * AskOut
-         * @description Grounded follow-up question response.
+         * @description Serialize a grounded answer with evidence IDs and its generation mode.
          */
         AskOut: {
             /** Answer */
@@ -347,7 +422,7 @@ export interface components {
         };
         /**
          * AskRequest
-         * @description Grounded follow-up question request.
+         * @description Validate a bounded follow-up question from the client.
          */
         AskRequest: {
             /** Question */
@@ -355,7 +430,7 @@ export interface components {
         };
         /**
          * CommunitySummary
-         * @description K-anonymized community aggregate summary.
+         * @description Carry k-anonymous community action counts or a privacy message when hidden.
          */
         CommunitySummary: {
             /** Action Counts */
@@ -374,7 +449,7 @@ export interface components {
         };
         /**
          * Evidence
-         * @description Evidence metadata attached to a recommendation.
+         * @description Record rule identifiers, sources, provenance, and assumptions for evidence.
          */
         Evidence: {
             /** Assumptions */
@@ -390,7 +465,7 @@ export interface components {
         };
         /**
          * ForecastOut
-         * @description Forecast response including AQI, provenance, and confidence fields.
+         * @description Serialize a forecast with provenance, confidence, and hourly values.
          */
         ForecastOut: {
             aqi: components["schemas"]["AqiResult"];
@@ -451,7 +526,7 @@ export interface components {
         };
         /**
          * HealthOut
-         * @description Health endpoint response.
+         * @description Serialize a liveness status and API version.
          */
         HealthOut: {
             /** Status */
@@ -461,7 +536,7 @@ export interface components {
         };
         /**
          * HourOut
-         * @description Hourly forecast point returned by the API.
+         * @description Serialize one forecast hour with optional pollutant and weather values.
          */
         HourOut: {
             /** Boundary Layer Height */
@@ -491,7 +566,7 @@ export interface components {
         };
         /**
          * HouseholdCreate
-         * @description Request payload for creating or replacing a household.
+         * @description Validate household intake with members, routines, housing, and code.
          */
         HouseholdCreate: {
             /** Community Code */
@@ -505,7 +580,7 @@ export interface components {
         };
         /**
          * HouseholdOut
-         * @description Household response returned by create/get/replace endpoints.
+         * @description Serialize a stored household with timestamps and optional one-time token.
          */
         HouseholdOut: {
             /** Community Code */
@@ -547,7 +622,7 @@ export interface components {
         };
         /**
          * Housing
-         * @description Indoor housing factors that influence source-reduction advice.
+         * @description Validate housing and source questionnaire answers.
          */
         Housing: {
             /** Cooking Exhaust */
@@ -580,7 +655,7 @@ export interface components {
         };
         /**
          * ImpactItem
-         * @description Impact summary for a single recommendation.
+         * @description Carry optional exposure, change, CO2e, and note fields for one recommendation.
          */
         ImpactItem: {
             co2e_g?: components["schemas"]["Range"] | null;
@@ -591,7 +666,7 @@ export interface components {
         };
         /**
          * ImpactLedger
-         * @description Plan impact ledger with ranges and caveats.
+         * @description Carry baseline versus plan exposure and impact ranges with limitations.
          */
         ImpactLedger: {
             /** Assumptions */
@@ -608,7 +683,7 @@ export interface components {
         };
         /**
          * IndoorAuditOut
-         * @description Response payload for an indoor audit.
+         * @description Serialize indoor fixes and heuristic ventilation with timezone labels.
          */
         IndoorAuditOut: {
             /** Fixes */
@@ -637,7 +712,7 @@ export interface components {
         };
         /**
          * IndoorAuditRequest
-         * @description Request payload for an indoor source and ventilation audit.
+         * @description Validate indoor audit housing, coordinates, and optional timezone.
          */
         IndoorAuditRequest: {
             housing: components["schemas"]["Housing"];
@@ -650,7 +725,7 @@ export interface components {
         };
         /**
          * IndoorFix
-         * @description Ranked indoor source-reduction action.
+         * @description Represent a triggered indoor source rule with its score and caveat.
          */
         IndoorFix: {
             /** Benefit */
@@ -674,7 +749,7 @@ export interface components {
         };
         /**
          * Location
-         * @description Location payload shared by household and audit requests.
+         * @description Validate a location's display name, coordinates, and optional timezone.
          */
         Location: {
             /** Display Name */
@@ -688,7 +763,7 @@ export interface components {
         };
         /**
          * LocationResult
-         * @description Geocoding search result.
+         * @description Serialize one geocoding result returned to clients.
          */
         LocationResult: {
             /** Admin1 */
@@ -708,7 +783,7 @@ export interface components {
         };
         /**
          * Member
-         * @description Household member profile used for exposure planning.
+         * @description Validate a household member identifier, age band, and sensitivity flag.
          */
         Member: {
             /**
@@ -726,7 +801,7 @@ export interface components {
         };
         /**
          * ModeResult
-         * @description Commute mode comparison result.
+         * @description Describe one ranked commute mode with time, exposure, and CO2e ranges.
          */
         ModeResult: {
             co2e_g: components["schemas"]["Range"];
@@ -745,7 +820,7 @@ export interface components {
         };
         /**
          * NarrationOut
-         * @description Narration payload attached to a generated plan.
+         * @description Serialize narration output with mode, caveats, and follow-ups.
          */
         NarrationOut: {
             /** Caveats */
@@ -768,7 +843,7 @@ export interface components {
         };
         /**
          * PlanOut
-         * @description Generated plan response.
+         * @description Serialize a generated plan with AQI, recommendations, impact, and status.
          */
         PlanOut: {
             aqi: components["schemas"]["AqiResult"];
@@ -805,7 +880,7 @@ export interface components {
         };
         /**
          * PlanRequest
-         * @description Request to generate a plan for a household.
+         * @description Validate an optional bounded user note for plan generation.
          */
         PlanRequest: {
             /**
@@ -816,7 +891,7 @@ export interface components {
         };
         /**
          * PledgeOut
-         * @description Community pledge response.
+         * @description Serialize whether a pledge was recorded and the current summary.
          */
         PledgeOut: {
             /** Recorded */
@@ -825,7 +900,7 @@ export interface components {
         };
         /**
          * PledgeRequest
-         * @description Community pledge request.
+         * @description Validate a community code and known-shape action identifier.
          */
         PledgeRequest: {
             /** Action Id */
@@ -834,8 +909,38 @@ export interface components {
             community_code: string;
         };
         /**
+         * ProfileParseOut
+         * @description Serialize a parsed profile or the safe deterministic fallback.
+         */
+        ProfileParseOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "parsed" | "fallback";
+            profile: components["schemas"]["HouseholdCreate"];
+            /** Reason Code */
+            reason_code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /**
+         * ProfileParseRequest
+         * @description Validate the four required free-text profile answers.
+         */
+        ProfileParseRequest: {
+            /** Housing */
+            housing: string;
+            /** Location */
+            location: string;
+            /** Members */
+            members: string;
+            /** Routines */
+            routines: string;
+        };
+        /**
          * Range
-         * @description Low/high numeric range.
+         * @description Represent a low/high numeric interval used by exposure and impact models.
          */
         Range: {
             /** High */
@@ -845,7 +950,7 @@ export interface components {
         };
         /**
          * Recommendation
-         * @description Typed recommendation shown to the user and passed to LLM.
+         * @description Represent one ranked recommendation with facts, evidence, and confidence.
          */
         Recommendation: {
             /** Action */
@@ -880,7 +985,7 @@ export interface components {
         };
         /**
          * Routine
-         * @description Recurring activity that may be shifted by the planner.
+         * @description Validate a flexible routine's activity, timing, mode, and distance.
          */
         Routine: {
             /**
@@ -915,7 +1020,7 @@ export interface components {
         };
         /**
          * SimulateOut
-         * @description Counterfactual commute simulation response.
+         * @description Serialize a commute simulation with mode ranges and stated limitations.
          */
         SimulateOut: {
             /** Assumptions */
@@ -945,7 +1050,7 @@ export interface components {
         };
         /**
          * SimulateRequest
-         * @description Counterfactual commute simulation request.
+         * @description Validate two commute options and the shared trip distance.
          */
         SimulateRequest: {
             /** Distance Km */
@@ -965,7 +1070,7 @@ export interface components {
         };
         /**
          * StatusOut
-         * @description Runtime status endpoint response.
+         * @description Serialize provider, database, AI, and forecast-age status flags.
          */
         StatusOut: {
             /** Ai */
@@ -992,7 +1097,7 @@ export interface components {
         };
         /**
          * VentWindow
-         * @description Suggested ventilation window heuristic.
+         * @description Describe a heuristic ventilation window with local times and advice.
          */
         VentWindow: {
             /** Advice */
@@ -1403,6 +1508,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocationResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_profile_api_v1_profile_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileParseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileParseOut"];
                 };
             };
             /** @description Validation Error */

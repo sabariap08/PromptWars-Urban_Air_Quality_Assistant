@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, Response
 
-from app.api import air, community, health, households, indoor, locations, plan
+from app.api import air, community, health, households, indoor, locations, plan, profile
 from app.api.deps import create_services
 from app.core.config import Settings, settings
 from app.core.errors import install_error_handlers
@@ -98,6 +98,7 @@ def _include_routers(app: FastAPI) -> None:
         locations.router,
         air.router,
         households.router,
+        profile.router,
         plan.router,
         indoor.router,
         community.router,

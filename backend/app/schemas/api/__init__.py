@@ -51,6 +51,7 @@ from app.schemas.api.plan import (
     SimulateOut,
     SimulateRequest,
 )
+from app.schemas.api.profile import ProfileParseOut, ProfileParseRequest
 
 __all__ = [
     "ACTIVITIES",
@@ -91,6 +92,8 @@ __all__ = [
     "PlanRequest",
     "PledgeOut",
     "PledgeRequest",
+    "ProfileParseOut",
+    "ProfileParseRequest",
     "Recommendation",
     "Routine",
     "SimulateOut",

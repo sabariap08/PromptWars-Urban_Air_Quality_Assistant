@@ -103,6 +103,6 @@ Pledges store a pseudonymous HMAC-SHA256 household reference with a server secre
 - Forecast values can be wrong and are not a substitute for an official bulletin.
 - Indoor source rules do not measure indoor concentration.
 - Emission and breathing factors are illustrative for this prototype and were not field-validated for this deployment.
-- Groq output was not verified for this account because no key or model was available.
+- Groq models, chat and the grounded plan/ask flow were live-verified with `qwen/qwen3.8-27b` on 2026-11-28; every response was still constrained to validated plan facts and evidence IDs.
 - MongoDB Atlas connection, indexes and repository smoke were verified against the configured existing database; long-term TTL expiry over time was not waited out.
 - No manual browser session was run; frontend evidence comes from mocked Vitest/axe tests and a production build.

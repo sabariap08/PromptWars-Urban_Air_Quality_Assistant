@@ -7,7 +7,10 @@ from typing import Literal
 
 from pydantic import Field
 
+from app.domain._aqi_outlook_model import AqiOutlook
 from app.domain._model_base import DomainModel
+
+__all__ = ["AqiOutlook"]
 
 
 class HourPoint(DomainModel):
@@ -25,17 +28,6 @@ class ValidationReport(DomainModel):
     errors: list[str] = Field(default_factory=list)
     suspect: list[str] = Field(default_factory=list)
     completeness: float = 0.0
-
-
-class AqiOutlook(DomainModel):
-    """Describe an indicative next-24-hour AQI outlook with its local window label."""
-
-    window_label: str
-    value: int | None = None
-    category: str = "Unavailable"
-    category_code: str = "unavailable"
-    dominant_pollutant: str | None = None
-    label: str = "Next 24 h outlook, indicative forecast (modeled)"
 
 
 class AqiResult(DomainModel):
