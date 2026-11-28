@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Annotated, Any, cast
+from typing import Annotated, cast
 
 import httpx
 from fastapi import Header, Request
@@ -79,12 +79,12 @@ async def require_auth(
     household_id: str,
     services: Services,
     authorization: Annotated[str | None, Header()] = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     if not authorization or not authorization.startswith("Bearer "):
         raise ApiError(401, "UNAUTHORIZED", "A bearer token is required")
     token = authorization.removeprefix("Bearer ").strip()
     household = await services.repositories.households.get(household_id)
-    if household is None or not verify_token(token, household["token_hash"]):
+    if household is None or not verify_token(token, cast(str, household["token_hash"])):
         raise ApiError(401, "UNAUTHORIZED", "Invalid token")
     await services.repositories.households.touch_last_seen(household_id)
     return household

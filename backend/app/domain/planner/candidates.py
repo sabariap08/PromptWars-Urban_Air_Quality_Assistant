@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
+from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.domain.models import HourPoint
@@ -61,16 +61,19 @@ def _score_start(
 
 
 def scored_candidates(
-    routine: dict[str, Any],
+    routine: dict[str, object],
     hours: Sequence[HourPoint],
     current: datetime,
     zone: ZoneInfo,
 ) -> list[tuple[str, datetime, float]]:
     values = pm_series(hours)
     sums = prefix_sums(values)
-    duration_h = float(routine["duration_min"]) / 60
+    duration_min = cast(float | int | str, routine["duration_min"])
+    duration_h = float(duration_min) / 60
     starts = candidate_starts(
-        routine["window_start"], routine["window_end"], routine["duration_min"]
+        cast(str, routine["window_start"]),
+        cast(str, routine["window_end"]),
+        cast(float, duration_min),
     )
     usual = str(routine.get("usual_start", routine["window_start"]))
     if usual not in starts:

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from .client import MongoRepositories
 from .documents import Document, _as_datetime_core
@@ -25,7 +24,7 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def _as_datetime(value: Any) -> datetime | None:
+def _as_datetime(value: object) -> datetime | None:
     return _as_datetime_core(value, _zoned)
 
 

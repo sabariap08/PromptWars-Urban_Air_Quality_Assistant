@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import Field, field_validator, model_validator
 
 from app.schemas.api.common import (
@@ -100,10 +98,10 @@ class HouseholdCreate(StrictModel):
 class HouseholdOut(StrictModel):
     id: str
     token: str | None = None
-    location: dict[str, Any]
-    members: list[dict[str, Any]]
-    routines: list[dict[str, Any]]
-    housing: dict[str, Any]
+    location: dict[str, object]
+    members: list[dict[str, object]]
+    routines: list[dict[str, object]]
+    housing: dict[str, object]
     community_code: str | None = None
     created_at: str
     updated_at: str

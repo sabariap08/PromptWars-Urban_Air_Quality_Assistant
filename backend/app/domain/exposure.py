@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
 
 from app.domain.models import ExposureResult, Range
 from app.domain.numeric import round_significant
@@ -20,19 +20,30 @@ def exposure_range(
     duration_hours: float,
     activity: str,
     mode: str,
-    assumptions: dict[str, Any],
+    assumptions: dict[str, object],
     sensitivity: str = "adult",
 ) -> ExposureResult:
     """Return low/high relative index using the supplied assumption tables."""
-    breathing = assumptions["breathing_factor"].get(
-        activity, assumptions["breathing_factor"]["light"]
+    breathing_factors = cast(dict[str, dict[str, object]], assumptions["breathing_factor"])
+    breathing = breathing_factors.get(activity, breathing_factors["light"])
+    environments = cast(dict[str, dict[str, object]], assumptions["microenvironment_factor"])
+    environment = environments.get(mode, environments["outdoor"])
+    sensitivity_values = cast(dict[str, float], assumptions["sensitivity_multiplier"])
+    multiplier = float(sensitivity_values.get(sensitivity, 1.0))
+    low = (
+        pm_mean
+        * duration_hours
+        * cast(float, breathing["low"])
+        * cast(float, environment["low"])
+        * multiplier
     )
-    environment = assumptions["microenvironment_factor"].get(
-        mode, assumptions["microenvironment_factor"]["outdoor"]
+    high = (
+        pm_mean
+        * duration_hours
+        * cast(float, breathing["high"])
+        * cast(float, environment["high"])
+        * multiplier
     )
-    multiplier = float(assumptions["sensitivity_multiplier"].get(sensitivity, 1.0))
-    low = pm_mean * duration_hours * breathing["low"] * environment["low"] * multiplier
-    high = pm_mean * duration_hours * breathing["high"] * environment["high"] * multiplier
     scale = BASELINE_RAW / BASELINE_INDEX
     return ExposureResult(
         index=Range(
@@ -41,10 +52,10 @@ def exposure_range(
         ),
         raw=Range(low=round_significant(low), high=round_significant(high)),
         factors={
-            "breathing_low": float(breathing["low"]),
-            "breathing_high": float(breathing["high"]),
-            "mode_low": float(environment["low"]),
-            "mode_high": float(environment["high"]),
+            "breathing_low": cast(float, breathing["low"]),
+            "breathing_high": cast(float, breathing["high"]),
+            "mode_low": cast(float, environment["low"]),
+            "mode_high": cast(float, environment["high"]),
         },
         sensitivity=multiplier,
     )

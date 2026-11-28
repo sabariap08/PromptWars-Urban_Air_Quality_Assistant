@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import Field
 
 from app.domain.models import AqiResult
@@ -26,7 +24,7 @@ class HourOut(StrictModel):
 
 
 class ForecastOut(StrictModel):
-    location: dict[str, Any]
+    location: dict[str, object]
     fetched_at: str
     fetched_at_label: str = ""
     now_label: str = ""

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import math
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import cast
 
 import httpx
 
@@ -35,7 +35,7 @@ def utc_now() -> datetime:
 
 def sample_payload(
     lat: float, lon: float, timezone: str | None = None, now: datetime | None = None
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Deterministic, clearly labeled sample used only when live modeled data is unavailable."""
     zone, _, _ = resolve_timezone(timezone)
     reference = as_utc(now) if now is not None else utc_now()
@@ -104,12 +104,12 @@ class AirQualityService:
         lon: float,
         timezone: str | None = None,
         now: datetime | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         zone, defaulted, warning = resolve_timezone(timezone)
         bucket = as_utc(now).strftime("%Y%m%d%H") if now is not None else "live"
         key = f"air:{round(lat, 1)}:{round(lon, 1)}:{zone.key}:{bucket}"
 
-        async def load() -> dict[str, Any]:
+        async def load() -> dict[str, object]:
             return await self._load(key, lat, lon, zone.key, defaulted, warning, now)
 
         return await self.cache.get_or_create(key, load)
@@ -123,11 +123,11 @@ class AirQualityService:
         defaulted: bool,
         warning: str | None,
         now: datetime | None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         stored = await self.repositories.snapshots.get(key)
         if stored and self._fresh(stored):
-            self.last_fetched_at = self._parse(stored["fetched_at"])
-            return cast(dict[str, Any], stored["payload"])
+            self.last_fetched_at = self._parse(cast(str, stored["fetched_at"]))
+            return cast(dict[str, object], stored["payload"])
         fetched_at = as_utc(now) if now is not None else utc_now()
         sample_used = False
         try:
@@ -143,7 +143,8 @@ class AirQualityService:
                     503, "PROVIDER_UNAVAILABLE", "Forecast provider is unavailable"
                 ) from exc
             air_weather = sample_payload(lat, lon, timezone_name, fetched_at)
-            air, weather = air_weather["air"], air_weather["weather"]
+            air = cast(dict[str, object], air_weather["air"])
+            weather = cast(dict[str, object], air_weather["weather"])
             sample_used = True
         report = validate_forecast(air, weather, timezone_name)
         zone, _, _ = resolve_timezone(timezone_name)
@@ -205,8 +206,8 @@ class AirQualityService:
     def _parse(value: str) -> datetime:
         return datetime.fromisoformat(value)
 
-    def _fresh(self, stored: dict[str, Any]) -> bool:
+    def _fresh(self, stored: dict[str, object]) -> bool:
         try:
-            return self._parse(stored["expires_at"]) > utc_now()
+            return self._parse(cast(str, stored["expires_at"])) > utc_now()
         except (KeyError, ValueError):
             return False

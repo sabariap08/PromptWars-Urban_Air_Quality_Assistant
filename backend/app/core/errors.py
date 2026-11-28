@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -24,7 +23,7 @@ class ApiError(Exception):
         self.message = message
 
 
-def envelope(code: str, message: str) -> dict[str, Any]:
+def envelope(code: str, message: str) -> dict[str, object]:
     return {"error": {"code": code, "message": message, "request_id": request_id.get()}}
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Any
+from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.domain.aqi import category_for, interpolate
@@ -40,47 +40,53 @@ def split_future(
     return current, future
 
 
-def pm_category(mean_pm: float, breakpoints: dict[str, Any]) -> str:
-    bands = breakpoints["pollutants"]["pm2_5"]["bands"]
-    return category_for(interpolate(mean_pm, bands), breakpoints["categories"])[1]
+def pm_category(mean_pm: float, breakpoints: dict[str, object]) -> str:
+    pollutants = cast(dict[str, object], breakpoints["pollutants"])
+    pm25 = cast(dict[str, object], pollutants["pm2_5"])
+    bands = cast(list[dict[str, object]], pm25["bands"])
+    categories = cast(list[dict[str, object]], breakpoints["categories"])
+    return category_for(interpolate(mean_pm, bands), categories)[1]
 
 
-def sensitivity_key(member: dict[str, Any]) -> str:
+def sensitivity_key(member: dict[str, object]) -> str:
     if member.get("sensitive"):
         return "sensitive"
     return str(member.get("age_band", "adult"))
 
 
-def member_label(member: dict[str, Any]) -> str:
+def member_label(member: dict[str, object]) -> str:
     return f"member {member['id']} ({member.get('age_band', 'adult')})"
 
 
 def uncertainty_for(
     hours: Sequence[HourPoint],
-    assumptions: dict[str, Any],
+    assumptions: dict[str, object],
     completeness: float,
     sensitivity: str,
     lead_hours: float = 0.0,
 ) -> float:
-    config = assumptions["uncertainty"]
-    lead_penalty = float(config["lead_hour_penalty"]) * min(24.0, max(0.0, lead_hours))
-    low_penalty = float(config["low_completeness_penalty"]) * max(0.0, 1.0 - completeness)
-    multiplier = float(assumptions["sensitivity_multiplier"].get(sensitivity, 1.0))
+    config = cast(dict[str, object], assumptions["uncertainty"])
+    lead_penalty = float(cast(float, config["lead_hour_penalty"])) * min(24.0, max(0.0, lead_hours))
+    low_penalty = float(cast(float, config["low_completeness_penalty"])) * max(
+        0.0, 1.0 - completeness
+    )
+    sensitivity_values = cast(dict[str, float], assumptions["sensitivity_multiplier"])
+    multiplier = float(sensitivity_values.get(sensitivity, 1.0))
     return (lead_penalty + low_penalty) * multiplier
 
 
 def exposure_for(
-    routine: dict[str, Any],
+    routine: dict[str, object],
     pm_mean: float,
-    assumptions: dict[str, Any],
+    assumptions: dict[str, object],
     sensitivity: str,
 ) -> Range:
-    duration_h = float(routine["duration_min"]) / 60
+    duration_h = float(cast(float | int | str, routine["duration_min"])) / 60
     result = exposure_range(
         pm_mean,
         duration_h,
-        routine["activity"],
-        routine.get("mode", "outdoor"),
+        cast(str, routine["activity"]),
+        cast(str, routine.get("mode", "outdoor")),
         assumptions,
         sensitivity,
     )
@@ -91,7 +97,7 @@ def action_for(
     improvement: float,
     uncertainty: float,
     category: str,
-    member: dict[str, Any],
+    member: dict[str, object],
     min_improvement: float,
 ) -> tuple[str, str]:
     sensitive = member.get("sensitive", False) or member.get("age_band") in {"child", "elderly"}

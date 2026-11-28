@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from typing import Any, Protocol
+from typing import Protocol
 
 from groq import APIConnectionError, APITimeoutError, AsyncGroq
 
@@ -22,7 +22,7 @@ class LLMClient(Protocol):
 
 
 def _status(exc: Exception) -> int | None:
-    value: Any = getattr(exc, "status_code", None)
+    value: object = getattr(exc, "status_code", None)
     return int(value) if isinstance(value, (int, str)) and str(value).isdigit() else None
 
 
@@ -46,7 +46,7 @@ def reason_code(exc: Exception) -> str:
     return text if SAFE_CODE.fullmatch(text) else "LLM_ERROR"
 
 
-def _header_value(headers: Any) -> str | None:
+def _header_value(headers: object) -> str | None:
     if headers is None:
         return None
     if isinstance(headers, dict):

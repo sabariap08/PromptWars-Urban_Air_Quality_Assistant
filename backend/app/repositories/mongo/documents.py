@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
 
-Document = dict[str, Any]
+Document = dict[str, object]
 Zoned = Callable[[datetime], datetime]
 
 
@@ -14,7 +13,7 @@ def _zoned(moment: datetime) -> datetime:
     return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
 
 
-def _as_datetime_core(value: Any, zoned: Zoned) -> datetime | None:
+def _as_datetime_core(value: object, zoned: Zoned) -> datetime | None:
     if isinstance(value, datetime):
         return zoned(value)
     try:
@@ -23,5 +22,5 @@ def _as_datetime_core(value: Any, zoned: Zoned) -> datetime | None:
         return None
 
 
-def _iso(value: Any) -> Any:
+def _iso(value: object) -> object:
     return value.isoformat() if isinstance(value, datetime) else value

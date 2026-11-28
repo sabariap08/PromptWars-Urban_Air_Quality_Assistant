@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from fastapi import APIRouter, Depends, Header, Response
 
 from app.api.deps import Services, get_services, require_auth
@@ -12,8 +10,8 @@ from app.schemas.api import PledgeOut, PledgeRequest
 router = APIRouter(tags=["community"])
 
 
-@router.get("/community/{code}/summary", response_model=dict[str, Any])
-async def summary(code: str, services: Services = Depends(get_services)) -> dict[str, Any]:
+@router.get("/community/{code}/summary", response_model=dict[str, object])
+async def summary(code: str, services: Services = Depends(get_services)) -> dict[str, object]:
     result = await services.community.summary(code)
     return result.model_dump(mode="json")
 

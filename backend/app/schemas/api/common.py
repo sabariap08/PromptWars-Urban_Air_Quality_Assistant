@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -49,5 +49,5 @@ class HealthOut(StrictModel):
 
 
 class HistoryOut(StrictModel):
-    plans: list[dict[str, Any]]
+    plans: list[dict[str, object]]
     total_shown: int

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import cast
 
 from app.domain.models import HourPoint, ValidationReport
 from app.domain.time_windows import parse_zoned_timestamp, resolve_timezone
@@ -35,7 +35,7 @@ CEILINGS: dict[str, float] = {
 }
 
 
-def parse_timestamp(raw: Any) -> datetime | None:
+def parse_timestamp(raw: object) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(str(raw))
     except (TypeError, ValueError):
@@ -44,7 +44,7 @@ def parse_timestamp(raw: Any) -> datetime | None:
 
 
 def read_series(
-    payload: dict[str, Any], variables: tuple[str, ...]
+    payload: dict[str, object], variables: tuple[str, ...]
 ) -> tuple[list[str], dict[str, list[float | None]], list[str]]:
     """Read equal-length arrays; malformed values become missing, never silently invented."""
     hourly = payload.get("hourly")
@@ -68,11 +68,11 @@ def read_series(
     return times, series, errors
 
 
-def _clean_number(value: Any, name: str, errors: list[str], timestamp: str) -> float | None:
+def _clean_number(value: object, name: str, errors: list[str], timestamp: str) -> float | None:
     if value is None:
         return None
     try:
-        number = float(value)
+        number = float(cast(float | int | str, value))
     except (TypeError, ValueError):
         errors.append(f"non-numeric {name} at {timestamp}")
         return None
@@ -85,7 +85,7 @@ def _clean_number(value: Any, name: str, errors: list[str], timestamp: str) -> f
 
 
 def validate_forecast(
-    air_payload: dict[str, Any], weather_payload: dict[str, Any], timezone: str | None = None
+    air_payload: dict[str, object], weather_payload: dict[str, object], timezone: str | None = None
 ) -> ValidationReport:
     """Combine air and weather series into UTC hourly points with a completeness ratio."""
     zone, _, _ = resolve_timezone(timezone)

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
 
 from app.domain.indoor import audit_indoor, window_scheduler
 from app.domain.time_windows import abbreviation, as_utc, resolve_timezone
@@ -21,12 +20,12 @@ class IndoorService:
 
     async def audit(
         self,
-        housing: dict[str, Any],
+        housing: dict[str, object],
         lat: float,
         lon: float,
         timezone: str | None = None,
         now: datetime | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         fixes = audit_indoor(housing, indoor_rules())
         zone, defaulted, _ = resolve_timezone(timezone)
         forecast = await self.air.get_forecast(lat, lon, timezone=zone.key, now=now)

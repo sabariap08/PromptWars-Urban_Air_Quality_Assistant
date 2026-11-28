@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import Field
 
@@ -12,7 +12,7 @@ from app.schemas.api.common import MODES, StrictModel
 
 class NarrationOut(StrictModel):
     summary: str
-    items: list[dict[str, Any]]
+    items: list[dict[str, object]]
     caveats: list[str]
     followups: list[str]
     mode: Literal["ai", "fallback"]
@@ -28,13 +28,13 @@ class PlanOut(StrictModel):
     household_id: str
     generated_at: str
     generated_at_label: str = ""
-    location: dict[str, Any]
-    data_notes: dict[str, Any]
+    location: dict[str, object]
+    data_notes: dict[str, object]
     aqi: AqiResult
     recommendations: list[Recommendation]
     impact: ImpactLedger
     narration: NarrationOut
-    status: dict[str, Any]
+    status: dict[str, object]
 
 
 class SimulateRequest(StrictModel):

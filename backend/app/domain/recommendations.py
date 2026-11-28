@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import cast
 
 from app.domain.commute import avoided_co2e
 from app.domain.exposure import relative_change
@@ -187,7 +188,7 @@ def community_recommendation(code: str, threshold: int) -> Recommendation:
 
 
 def priority(item: Recommendation) -> tuple[float, int]:
-    improvement = abs(float(item.facts.get("improvement", 0)))
+    improvement = abs(float(cast(float | int | str, item.facts.get("improvement", 0))))
     order = {
         "indoor": 0,
         "shift": 0,

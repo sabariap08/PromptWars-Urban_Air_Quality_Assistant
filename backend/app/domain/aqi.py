@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
+from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.domain.models import AqiOutlook, AqiResult, HourPoint
@@ -30,44 +30,49 @@ def tail_mean(values: Sequence[float | None], hours: int, minimum: int) -> float
     return sum(window) / len(window) if len(window) >= minimum else None
 
 
-def interpolate(concentration: float, bands: Sequence[dict[str, Any]]) -> int:
+def interpolate(concentration: float, bands: Sequence[dict[str, object]]) -> int:
     """Linear interpolation using truncated concentrations, per CPCB methodology."""
     value = math.floor(concentration)
     for band in bands:
-        low, high = band["conc_low"], band["conc_high"]
+        low = cast(float, band["conc_low"])
+        high = cast(float | None, band["conc_high"])
+        aqi_low = cast(float, band["aqi_low"])
         if high is None and value >= low:
-            return int(band["aqi_low"])
+            return int(aqi_low)
         if high is not None and value <= high:
             span = high - low
             if span <= 0:
-                return int(band["aqi_low"])
+                return int(aqi_low)
             fraction = (value - low) / span
-            return int(round(band["aqi_low"] + fraction * (band["aqi_high"] - band["aqi_low"])))
-    return int(bands[-1]["aqi_high"])
+            return int(round(aqi_low + fraction * (cast(float, band["aqi_high"]) - aqi_low)))
+    return int(cast(float, bands[-1]["aqi_high"]))
 
 
-def uses_open_band(concentration: float, bands: Sequence[dict[str, Any]]) -> bool:
+def uses_open_band(concentration: float, bands: Sequence[dict[str, object]]) -> bool:
     value = math.floor(concentration)
-    return any(band["conc_high"] is None and value >= band["conc_low"] for band in bands)
+    return any(
+        band["conc_high"] is None and value >= cast(float, band["conc_low"]) for band in bands
+    )
 
 
-def category_for(value: int, categories: Sequence[dict[str, Any]]) -> tuple[str, str]:
+def category_for(value: int, categories: Sequence[dict[str, object]]) -> tuple[str, str]:
     for category in categories:
-        if category["min"] <= value <= category["max"]:
+        if cast(int, category["min"]) <= value <= cast(int, category["max"]):
             return str(category["name"]), str(category["code"])
-    return categories[-1]["name"], categories[-1]["code"]
+    return cast(str, categories[-1]["name"]), cast(str, categories[-1]["code"])
 
 
 def _score(
-    hours: Sequence[HourPoint], breakpoints: dict[str, Any]
+    hours: Sequence[HourPoint], breakpoints: dict[str, object]
 ) -> tuple[int | None, str, str, str | None, dict[str, int], list[str]]:
     sub_indices: dict[str, int] = {}
     reasons: list[str] = []
     if not hours:
         return None, "Unavailable", "unavailable", None, sub_indices, ["no hourly data"]
-    for pollutant, config in breakpoints["pollutants"].items():
+    pollutants = cast(dict[str, dict[str, object]], breakpoints["pollutants"])
+    for pollutant, config in pollutants.items():
         series = [point.values.get(pollutant) for point in hours]
-        averaging = int(config["averaging_hours"])
+        averaging = int(cast(int, config["averaging_hours"]))
         minimum = MIN_HOURS_24H if averaging == 24 else MIN_HOURS_8H
         concentration = tail_mean(series, averaging, minimum)
         if concentration is None:
@@ -78,18 +83,20 @@ def _score(
             reasons.append("Ozone above 208 ug/m3 used the 1-hour value, as in CPCB guidance.")
         if config.get("conversion") == "ug/m3 divided by 1000":
             concentration /= 1000.0
-        if uses_open_band(concentration, config["bands"]):
+        bands = cast(list[dict[str, object]], config["bands"])
+        if uses_open_band(concentration, bands):
             reasons.append(
                 f"{pollutant} is above the final CPCB band; AQI is saturated at the Severe maximum."
             )
-        sub_indices[pollutant] = interpolate(concentration, config["bands"])
+        sub_indices[pollutant] = interpolate(concentration, bands)
     pm_available = "pm2_5" in sub_indices or "pm10" in sub_indices
     if len(sub_indices) < 3 or not pm_available:
         reasons.append("fewer than three pollutants or no PM2.5/PM10")
         return None, "Unavailable", "unavailable", None, sub_indices, reasons
     dominant, value = max(sub_indices.items(), key=lambda item: item[1])
     value = int(clamp(value, 0, 500))
-    name, code = category_for(value, breakpoints["categories"])
+    categories = cast(list[dict[str, object]], breakpoints["categories"])
+    name, code = category_for(value, categories)
     return value, name, code, dominant, sub_indices, reasons
 
 
@@ -103,7 +110,7 @@ def _window_label(
 
 
 def _outlook(
-    future: Sequence[HourPoint], breakpoints: dict[str, Any], zone: ZoneInfo
+    future: Sequence[HourPoint], breakpoints: dict[str, object], zone: ZoneInfo
 ) -> AqiOutlook | None:
     if not future:
         return None
@@ -123,7 +130,7 @@ def _outlook(
 
 def compute_cpcb_style_aqi(
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, Any],
+    breakpoints: dict[str, object],
     completeness: float = 0.0,
     now: datetime | None = None,
     timezone: str | None = None,

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.domain.models import HourPoint
@@ -28,7 +27,7 @@ def as_utc(moment: datetime) -> datetime:
     return moment.astimezone(UTC)
 
 
-def parse_zoned_timestamp(raw: Any, zone: ZoneInfo) -> datetime | None:
+def parse_zoned_timestamp(raw: object, zone: ZoneInfo) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(str(raw))
     except (TypeError, ValueError):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
+from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.domain.exposure import exposure_range
@@ -23,16 +23,18 @@ MODE_TO_ENVIRONMENT = {
 }
 
 
-def co2e_range(distance_km: float, mode: str, factors: dict[str, Any], occupancy: int) -> Range:
-    config = factors["modes"][mode]
-    divisor = max(1, occupancy or config.get("default_occupancy", 1))
-    low = distance_km * float(config["low"]) / divisor
-    high = distance_km * float(config["high"]) / divisor
+def co2e_range(distance_km: float, mode: str, factors: dict[str, object], occupancy: int) -> Range:
+    modes = cast(dict[str, dict[str, object]], factors["modes"])
+    config = modes[mode]
+    divisor = max(1, occupancy or int(cast(int, config.get("default_occupancy", 1))))
+    low = distance_km * float(cast(float | int | str, config["low"])) / divisor
+    high = distance_km * float(cast(float | int | str, config["high"])) / divisor
     return Range(low=round_significant(low), high=round_significant(high))
 
 
-def commute_modes(current_mode: str, factors: dict[str, Any]) -> list[str]:
-    options = [mode for mode in factors["modes"] if mode != "indoor"]
+def commute_modes(current_mode: str, factors: dict[str, object]) -> list[str]:
+    modes = cast(dict[str, object], factors["modes"])
+    options = [mode for mode in modes if mode != "indoor"]
     baseline = [current_mode] if current_mode in options else []
     return baseline + [mode for mode in options if mode != current_mode]
 
@@ -47,7 +49,7 @@ def _zone_for(timezone: str | ZoneInfo | None) -> ZoneInfo:
 
 def trip_pm_mean(
     hours: Sequence[HourPoint],
-    routine: dict[str, Any],
+    routine: dict[str, object],
     now: datetime,
     timezone: str | ZoneInfo | None = None,
 ) -> float:
@@ -55,7 +57,7 @@ def trip_pm_mean(
     start = next_occurrence(str(routine["usual_start"]), as_utc(now), zone)
     offset = hour_offset(hours, start, zone)
     values = [point.values.get("pm2_5") for point in hours]
-    duration_h = float(routine["duration_min"]) / 60
+    duration_h = float(cast(float | int | str, routine["duration_min"])) / 60
     return weighted_window_mean(values, offset, duration_h)
 
 
@@ -63,22 +65,23 @@ def compare_commutes(
     distance_km: float,
     modes: list[str],
     pm_mean: float,
-    assumptions: dict[str, Any],
-    factors: dict[str, Any],
+    assumptions: dict[str, object],
+    factors: dict[str, object],
     occupancy: int | None = None,
 ) -> list[ModeResult]:
     """Rank by a documented trade-off score, not by an unsupported 'safest' claim."""
     results: list[ModeResult] = []
+    factors_by_mode = cast(dict[str, dict[str, object]], factors["modes"])
     for mode in modes:
-        if mode not in factors["modes"]:
+        if mode not in factors_by_mode:
             continue
-        config = factors["modes"][mode]
-        speed = float(config["speed_kmh"])
+        config = factors_by_mode[mode]
+        speed = float(cast(float | int | str, config["speed_kmh"]))
         duration_h = distance_km / speed if speed > 0 else 0.0
         exposure = exposure_range(
             pm_mean, duration_h, "commute", MODE_TO_ENVIRONMENT.get(mode, "outdoor"), assumptions
         ).index
-        default_occupancy = int(config.get("default_occupancy", 1))
+        default_occupancy = int(cast(int, config.get("default_occupancy", 1)))
         chosen_occupancy = occupancy if occupancy and occupancy > 0 else default_occupancy
         results.append(
             ModeResult(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import cast
 
 from app.core.errors import ApiError
 from app.domain.commute import compare_commutes, trip_pm_mean
@@ -29,17 +29,18 @@ class SimulatorService:
         option_b: str,
         distance_km: float,
         now: datetime | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         household = await self.repositories.households.get(household_id)
         if household is None:
             raise ApiError(404, "NOT_FOUND", "Household not found")
-        routine = next((item for item in household["routines"] if item["id"] == routine_id), None)
+        routines = cast(list[dict[str, object]], household["routines"])
+        routine = next((item for item in routines if item["id"] == routine_id), None)
         if routine is None:
             raise ApiError(404, "NOT_FOUND", "Routine not found")
-        location = household["location"]
-        zone, defaulted, _ = resolve_timezone(location.get("timezone"))
+        location = cast(dict[str, object], household["location"])
+        zone, defaulted, _ = resolve_timezone(cast(str | None, location.get("timezone")))
         forecast = await self.air.get_forecast(
-            location["lat"], location["lon"], timezone=zone.key, now=now
+            cast(float, location["lat"]), cast(float, location["lon"]), timezone=zone.key, now=now
         )
         hours = hours_from_payload(forecast)
         reference = as_utc(now) if now is not None else parse_timestamp(forecast["fetched_at"])

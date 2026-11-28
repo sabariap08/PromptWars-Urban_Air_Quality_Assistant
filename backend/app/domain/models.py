@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -153,7 +153,7 @@ class Recommendation(DomainModel):
     kind: RecommendationKind
     member_id: str | None
     action: str
-    facts: dict[str, Any]
+    facts: dict[str, object]
     evidence: Evidence
     assumptions: list[str]
     confidence: Literal["high", "medium", "low"]

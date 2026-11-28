@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.domain.models import HourPoint, ShiftDecision
@@ -39,8 +38,8 @@ def _improvement(usual_mean: float, best_mean: float, uncertainty: float) -> flo
 
 
 def _decision(
-    routine: dict[str, Any],
-    member: dict[str, Any],
+    routine: dict[str, object],
+    member: dict[str, object],
     zone: ZoneInfo,
     best: _Candidate,
     usual: _Candidate,
@@ -50,7 +49,7 @@ def _decision(
     category: str,
     uncertainty: float,
     sensitivity: str,
-    assumptions: dict[str, Any],
+    assumptions: dict[str, object],
 ) -> ShiftDecision:
     usual_exp = exposure_for(routine, usual[2], assumptions, sensitivity)
     best_exp = exposure_for(routine, best[2], assumptions, sensitivity)
@@ -74,11 +73,11 @@ def _decision(
 
 
 def plan_routine(
-    routine: dict[str, Any],
-    member: dict[str, Any],
+    routine: dict[str, object],
+    member: dict[str, object],
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, Any],
-    assumptions: dict[str, Any],
+    breakpoints: dict[str, object],
+    assumptions: dict[str, object],
     completeness: float,
     min_improvement: float,
     now: datetime | None = None,
@@ -113,11 +112,11 @@ def plan_routine(
 
 
 def plan_routines(
-    routines: Sequence[dict[str, Any]],
-    members: Sequence[dict[str, Any]],
+    routines: Sequence[dict[str, object]],
+    members: Sequence[dict[str, object]],
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, Any],
-    assumptions: dict[str, Any],
+    breakpoints: dict[str, object],
+    assumptions: dict[str, object],
     completeness: float,
     min_improvement: float,
     now: datetime | None = None,

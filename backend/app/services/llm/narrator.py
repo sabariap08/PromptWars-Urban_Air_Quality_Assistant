@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
 
 from groq import APIConnectionError, APITimeoutError
 
@@ -43,7 +43,7 @@ class NarrationService:
         cached = await self.repository.get(key)
         if cached:
             output = NarrationOutput.model_validate(cached["output"])
-            return output, str(cached["mode"]), cached.get("reason_code")
+            return output, str(cached["mode"]), cast(str | None, cached.get("reason_code"))
         if self.client is None:
             return await self._result(key, fallback_narration(bundle), "fallback", "NO_AI", True)
         try:
@@ -53,9 +53,8 @@ class NarrationService:
             return await self._result(
                 key, fallback_narration(bundle), "fallback", error_reason, False
             )
-        validated, validation_reason = validate_narration(
-            raw, bundle, banned_claims()["banned_phrases"]
-        )
+        claims = cast(list[str], banned_claims()["banned_phrases"])
+        validated, validation_reason = validate_narration(raw, bundle, claims)
         if validated is None:
             return await self._result(
                 key, fallback_narration(bundle), "fallback", validation_reason, False
@@ -71,7 +70,7 @@ class NarrationService:
         cache: bool,
     ) -> tuple[NarrationOutput, str, str | None]:
         if cache:
-            payload: dict[str, Any] = {
+            payload: dict[str, object] = {
                 "output": output.model_dump(mode="json"),
                 "mode": mode,
                 "reason_code": reason,

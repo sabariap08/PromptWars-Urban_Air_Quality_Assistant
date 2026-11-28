@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from pymongo.asynchronous.collection import AsyncCollection
 
 from app.repositories import mongo as _mongo
@@ -35,4 +37,4 @@ class MongoPledges:
         ]
         cursor = await self.collection.aggregate(pipeline)
         rows = await cursor.to_list(length=100)
-        return {str(row["_id"]): int(row["count"]) for row in rows}
+        return {str(row["_id"]): int(cast(int, row["count"])) for row in rows}

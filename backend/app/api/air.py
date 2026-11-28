@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import cast
 
 from fastapi import APIRouter, Depends, Query
 
@@ -28,17 +28,18 @@ async def forecast(
     if warning:
         raise ApiError(422, "VALIDATION_ERROR", warning)
     payload = await services.air.get_forecast(lat, lon, timezone=timezone)
-    fetched = datetime.fromisoformat(payload["fetched_at"])
+    fetched = datetime.fromisoformat(cast(str, payload["fetched_at"]))
     age = (datetime.now(UTC) - fetched).total_seconds() / 60
+    aqi = cast(dict[str, object], payload["aqi"])
     low_confidence = (
-        payload["completeness"] < config.min_completeness or payload["aqi"]["value"] is None
+        cast(float, payload["completeness"]) < config.min_completeness or aqi["value"] is None
     )
-    data: dict[str, Any] = {
+    data: dict[str, object] = {
         **payload,
         "stale": age > config.forecast_ttl_seconds / 60,
         "data_age_minutes": round(age, 1),
         "now_label": payload["fetched_at"],
         "low_confidence": low_confidence,
-        "hours": [HourOut.model_validate(hour) for hour in payload["hours"]],
+        "hours": [HourOut.model_validate(hour) for hour in cast(list[object], payload["hours"])],
     }
     return ForecastOut.model_validate(data)

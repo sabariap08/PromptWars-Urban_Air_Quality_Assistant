@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from fastapi import APIRouter, Depends, Header
 
 from app.api.deps import Services, get_services, require_auth
@@ -56,12 +58,14 @@ async def ask(
     plans = await services.repositories.plans.list_for_household(household_id, limit=1)
     if not plans:
         raise ApiError(409, "NO_PLAN", "Generate a plan before asking a question")
+    location = cast(dict[str, object], household["location"])
     forecast = await services.air.get_forecast(
-        household["location"]["lat"],
-        household["location"]["lon"],
-        timezone=household["location"].get("timezone"),
+        cast(float, location["lat"]),
+        cast(float, location["lon"]),
+        timezone=cast(str | None, location.get("timezone")),
     )
-    bundle = build_bundle(household, forecast, plans[0]["recommendations"], "")
+    recommendations = cast(list[dict[str, object]], plans[0]["recommendations"])
+    bundle = build_bundle(household, forecast, recommendations, "")
     answer, mode = await services.assistant.ask(payload.question, bundle)
     return AskOut(
         answer=answer.answer,

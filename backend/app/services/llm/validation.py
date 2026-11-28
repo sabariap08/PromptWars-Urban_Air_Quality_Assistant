@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
 
 from pydantic import ValidationError
 
@@ -18,7 +17,7 @@ def normalize_number(token: str) -> str:
     return format(float(token), "g")
 
 
-def numbers_in(value: Any) -> set[str]:
+def numbers_in(value: object) -> set[str]:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return {normalize_number(str(value))}
     if isinstance(value, str):
@@ -47,7 +46,7 @@ def grounded_text(text: str, allowed: set[str], claims: list[str]) -> bool:
     return not banned(text, claims) and numbers_in(text).issubset(allowed)
 
 
-def parse_json(raw: str) -> tuple[dict[str, Any] | None, str | None]:
+def parse_json(raw: str) -> tuple[dict[str, object] | None, str | None]:
     try:
         payload = json.loads(raw)
     except (ValueError, TypeError):

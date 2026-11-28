@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import cast
 
 from app.core.config import Settings
 from app.core.security import sanitize_text
@@ -40,8 +40,8 @@ class AssistantService:
             raw = await self.client.complete(ASK_SYSTEM, ask_user_prompt(bundle, clean))
         except RuntimeError:
             return fallback_answer(bundle, clean), "fallback"
-        output, reason = validate_ask(raw, bundle, banned_claims()["banned_phrases"])
+        claims = cast(list[str], banned_claims()["banned_phrases"])
+        output, reason = validate_ask(raw, bundle, claims)
         if output is None:
             return fallback_answer(bundle, clean), "fallback"
-        result: Any = output
-        return result, "ai"
+        return output, "ai"

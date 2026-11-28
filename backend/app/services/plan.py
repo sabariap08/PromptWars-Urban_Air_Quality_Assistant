@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
 from app.core.config import Settings
@@ -14,7 +14,7 @@ from app.domain.commute import avoided_co2e, commute_modes, compare_commutes, tr
 from app.domain.exposure import ExposureResult, Range, exposure_range
 from app.domain.impact import build_ledger
 from app.domain.indoor import audit_indoor, window_scheduler
-from app.domain.models import CommuteComparison, HourPoint
+from app.domain.models import CommuteComparison, HourPoint, ImpactLedger, ShiftDecision
 from app.domain.planner import plan_routines, sensitivity_key
 from app.domain.recommendations import build_recommendations
 from app.domain.time_windows import (
@@ -40,15 +40,17 @@ from app.services.llm.narrator import NarrationService
 COMMUTE_ACTIVITIES = {"school_commute", "work_commute"}
 
 
-def hours_from_payload(payload: dict[str, Any]) -> list[HourPoint]:
+def hours_from_payload(payload: dict[str, object]) -> list[HourPoint]:
     points: list[HourPoint] = []
-    for hour in payload["hours"]:
+    for hour in cast(list[dict[str, object]], payload["hours"]):
         timestamp = parse_timestamp(hour["timestamp"])
         if timestamp is None:
             continue
         values = {key: hour.get(key) for key in hour if key not in {"timestamp", "suspect"}}
         points.append(
-            HourPoint(timestamp=timestamp, values=values, suspect=hour.get("suspect", []))
+            HourPoint(
+                timestamp=timestamp, values=values, suspect=cast(list[str], hour.get("suspect", []))
+            )
         )
     return points
 
@@ -59,39 +61,42 @@ def mean_pm(hours: list[HourPoint]) -> float:
 
 
 def build_bundle(
-    household: dict[str, Any],
-    forecast: dict[str, Any],
-    recommendations: list[dict[str, Any]],
+    household: dict[str, object],
+    forecast: dict[str, object],
+    recommendations: list[dict[str, object]],
     user_note: str,
 ) -> AnalysisBundle:
-    aqi = forecast["aqi"]
+    aqi = cast(dict[str, object], forecast["aqi"])
     items = [
         ItemContract(
-            item_id=item["item_id"],
-            rule_id=item["evidence"]["rule_id"],
-            member_id=item["member_id"],
-            action=item["action"],
-            facts=item["facts"],
-            assumptions=item["assumptions"],
-            confidence=item["confidence"],
+            item_id=cast(str, item["item_id"]),
+            rule_id=cast(str, cast(dict[str, object], item["evidence"])["rule_id"]),
+            member_id=cast(str | None, item["member_id"]),
+            action=cast(str, item["action"]),
+            facts=cast(dict[str, object], item["facts"]),
+            assumptions=cast(list[str], item["assumptions"]),
+            confidence=cast(Literal["high", "medium", "low"], item["confidence"]),
         )
         for item in recommendations
     ]
+    members = cast(list[object], household["members"])
+    routines = cast(list[object], household["routines"])
+    location = cast(dict[str, object], household["location"])
     return AnalysisBundle(
         prompt_version="2026-11-27-v1",
         locale="en",
         data_notes=DataNotes(
-            provider=forecast["source"],
-            provenance=forecast["provenance"],
-            fetched_at=forecast["fetched_at"],
-            completeness=forecast["completeness"],
-            cpcb_style_aqi=aqi["value"],
-            category=aqi["category"],
+            provider=cast(str, forecast["source"]),
+            provenance=cast(str, forecast["provenance"]),
+            fetched_at=cast(str, forecast["fetched_at"]),
+            completeness=cast(float, forecast["completeness"]),
+            cpcb_style_aqi=cast(int | None, aqi["value"]),
+            category=cast(str, aqi["category"]),
         ),
         household_summary=(
-            f"{len(household['members'])} members, {len(household['routines'])} routines, "
-            f"location {household['location']['display_name']} "
-            f"({household['location'].get('timezone', 'Asia/Kolkata')})"
+            f"{len(members)} members, {len(routines)} routines, "
+            f"location {cast(str, location['display_name'])} "
+            f"({location.get('timezone', 'Asia/Kolkata')})"
         ),
         items=items,
         user_note=sanitize_text(user_note),
@@ -113,39 +118,43 @@ class PlanService:
 
     async def create_plan(
         self, household_id: str, user_note: str = "", now: datetime | None = None
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         household = await self.repositories.households.get(household_id)
         if household is None:
             raise ApiError(404, "NOT_FOUND", "Household not found")
-        location = household["location"]
+        location = cast(dict[str, object], household["location"])
         timezone_name = str(location.get("timezone") or "Asia/Kolkata")
         zone, defaulted, timezone_warning = resolve_timezone(timezone_name)
         forecast = await self.air.get_forecast(
-            location["lat"], location["lon"], timezone=timezone_name, now=now
+            cast(float, location["lat"]),
+            cast(float, location["lon"]),
+            timezone=timezone_name,
+            now=now,
         )
         hours = hours_from_payload(forecast)
         reference = self._reference(hours, forecast, now)
+        completeness = cast(float, forecast["completeness"])
         aqi = compute_cpcb_style_aqi(
             hours,
             breakpoints(),
-            forecast["completeness"],
+            completeness,
             now=reference,
             timezone=timezone_name,
             include_outlook=True,
         )
         pm = mean_pm(hours)
         decisions = plan_routines(
-            household["routines"],
-            household["members"],
+            cast(list[dict[str, object]], household["routines"]),
+            cast(list[dict[str, object]], household["members"]),
             hours,
             breakpoints(),
             exposure_assumptions(),
-            forecast["completeness"],
+            completeness,
             self.config.min_improvement,
             now=reference,
             timezone=zone,
         )
-        fixes = audit_indoor(household["housing"], indoor_rules())
+        fixes = audit_indoor(cast(dict[str, object], household["housing"]), indoor_rules())
         commutes = self._commutes(household, hours, reference, zone)
         window = window_scheduler(hours, breakpoints(), now=reference, timezone=zone)
         low_confidence = self._low_confidence(forecast, aqi.value)
@@ -154,8 +163,8 @@ class PlanService:
             fixes,
             commutes,
             window,
-            forecast["fetched_at"],
-            household.get("community_code"),
+            cast(str, forecast["fetched_at"]),
+            cast(str | None, household.get("community_code")),
             self.config.k_anonymity_threshold,
             low_confidence,
         )
@@ -164,7 +173,7 @@ class PlanService:
         narration, mode, reason = await self.narrator.narrate(bundle)
         ledger = self._impact(decisions, household, pm, commutes, low_confidence)
         generated_at = local_iso(reference, zone)
-        plan = {
+        plan: dict[str, object] = {
             "id": f"plan-{household_id}-{generated_at}",
             "household_id": household_id,
             "generated_at": generated_at,
@@ -203,7 +212,7 @@ class PlanService:
 
     @staticmethod
     def _reference(
-        hours: list[HourPoint], forecast: dict[str, Any], now: datetime | None
+        hours: list[HourPoint], forecast: dict[str, object], now: datetime | None
     ) -> datetime:
         if now is not None:
             return as_utc(now)
@@ -214,12 +223,13 @@ class PlanService:
 
     @staticmethod
     def _commutes(
-        household: dict[str, Any], hours: list[HourPoint], now: datetime, zone: ZoneInfo
+        household: dict[str, object], hours: list[HourPoint], now: datetime, zone: ZoneInfo
     ) -> list[CommuteComparison]:
         factors = emission_factors()
         assumptions = exposure_assumptions()
         commutes: list[CommuteComparison] = []
-        for routine in household["routines"]:
+        routines = cast(list[dict[str, object]], household["routines"])
+        for routine in routines:
             if routine.get("activity") not in COMMUTE_ACTIVITIES:
                 continue
             current_mode = str(routine["mode"])
@@ -230,10 +240,14 @@ class PlanService:
                 CommuteComparison(
                     routine_id=str(routine["id"]),
                     member_id=str(routine["member_id"]),
-                    distance_km=float(routine["distance_km"]),
+                    distance_km=float(cast(float | int | str, routine["distance_km"])),
                     current_mode=current_mode,
                     modes=compare_commutes(
-                        float(routine["distance_km"]), modes, trip_pm, assumptions, factors
+                        float(cast(float | int | str, routine["distance_km"])),
+                        modes,
+                        trip_pm,
+                        assumptions,
+                        factors,
                     ),
                     pm25_mean=trip_pm,
                     time_label=format_local(start, zone),
@@ -241,10 +255,13 @@ class PlanService:
             )
         return commutes
 
-    def _low_confidence(self, forecast: dict[str, Any], aqi_value: int | None) -> bool:
-        return forecast["completeness"] < self.config.min_completeness or aqi_value is None
+    def _low_confidence(self, forecast: dict[str, object], aqi_value: int | None) -> bool:
+        return (
+            cast(float, forecast["completeness"]) < self.config.min_completeness
+            or aqi_value is None
+        )
 
-    def _stale(self, forecast: dict[str, Any]) -> bool:
+    def _stale(self, forecast: dict[str, object]) -> bool:
         fetched = parse_timestamp(forecast["fetched_at"])
         if fetched is None:
             return True
@@ -256,15 +273,17 @@ class PlanService:
 
     @staticmethod
     def _impact(
-        decisions: list[Any],
-        household: dict[str, Any],
+        decisions: list[ShiftDecision],
+        household: dict[str, object],
         pm: float,
         commutes: list[CommuteComparison],
         low_confidence: bool,
-    ) -> Any:
+    ) -> ImpactLedger:
         assumptions = exposure_assumptions()
-        routines = {str(item["id"]): item for item in household["routines"]}
-        members = {str(item["id"]): item for item in household["members"]}
+        routine_list = cast(list[dict[str, object]], household["routines"])
+        member_list = cast(list[dict[str, object]], household["members"])
+        routines = {str(item["id"]): item for item in routine_list}
+        members = {str(item["id"]): item for item in member_list}
         baseline_low: list[float] = []
         baseline_high: list[float] = []
         planned_low: list[float] = []
@@ -272,15 +291,13 @@ class PlanService:
         for decision in decisions:
             routine = routines[decision.routine_id]
             member = members.get(decision.member_id, {"age_band": "adult"})
-            duration = float(routine["duration_min"]) / 60
+            duration = float(cast(float | int | str, routine["duration_min"])) / 60
             sensitivity = sensitivity_key(member)
-            usual = exposure_range(
-                pm, duration, routine["activity"], routine["mode"], assumptions, sensitivity
-            )
-            planned_mode = "indoor_filtered" if decision.action == "indoor" else routine["mode"]
-            plan = exposure_range(
-                pm, duration, routine["activity"], planned_mode, assumptions, sensitivity
-            )
+            activity = cast(str, routine["activity"])
+            mode = cast(str, routine["mode"])
+            usual = exposure_range(pm, duration, activity, mode, assumptions, sensitivity)
+            planned_mode = "indoor_filtered" if decision.action == "indoor" else mode
+            plan = exposure_range(pm, duration, activity, planned_mode, assumptions, sensitivity)
             baseline_low.append(usual.index.low)
             baseline_high.append(usual.index.high)
             planned_low.append(plan.index.low)

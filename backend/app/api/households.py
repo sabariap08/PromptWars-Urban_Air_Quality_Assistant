@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import cast
 
 from fastapi import APIRouter, Depends, Header
 
@@ -20,7 +20,7 @@ def now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def location_dict(payload: HouseholdCreate) -> dict[str, Any]:
+def location_dict(payload: HouseholdCreate) -> dict[str, object]:
     zone, defaulted, _ = resolve_timezone(payload.location.timezone)
     return {
         "display_name": payload.location.display_name,
@@ -31,9 +31,9 @@ def location_dict(payload: HouseholdCreate) -> dict[str, Any]:
     }
 
 
-def as_out(household: dict[str, Any], token: str | None = None) -> HouseholdOut:
+def as_out(household: dict[str, object], token: str | None = None) -> HouseholdOut:
     visible = {key: value for key, value in household.items() if key != "token_hash"}
-    location = cast(dict[str, Any], visible.get("location", {}))
+    location = cast(dict[str, object], visible.get("location", {}))
     visible["timezone_defaulted"] = bool(location.get("timezone_defaulted", False))
     return HouseholdOut(token=token, **visible)
 
@@ -44,7 +44,7 @@ async def create_household(
 ) -> HouseholdOut:
     token = new_token()
     timestamp = now()
-    household = {
+    household: dict[str, object] = {
         "id": str(uuid.uuid4()),
         "token_hash": hash_token(token),
         "location": location_dict(payload),
@@ -78,7 +78,7 @@ async def replace_household(
     services: Services = Depends(get_services),
 ) -> HouseholdOut:
     await require_auth(household_id, services, authorization)
-    updated = {
+    updated: dict[str, object] = {
         "location": location_dict(payload),
         "members": [member.model_dump() for member in payload.members],
         "routines": [routine.model_dump() for routine in payload.routines],

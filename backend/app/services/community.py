@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import cast
 
 from app.core.config import Settings
 from app.core.errors import ApiError
@@ -21,7 +22,8 @@ class CommunityService:
     async def pledge(
         self, household_id: str, community_code: str, action_id: str
     ) -> tuple[bool, CommunitySummary]:
-        allowed = {action["id"] for action in community_actions()["actions"]}
+        actions = cast(list[dict[str, object]], community_actions()["actions"])
+        allowed = {action["id"] for action in actions}
         if action_id not in allowed:
             raise ApiError(422, "INVALID_ACTION", "Unknown community action")
         week = datetime.now(UTC).strftime("%G-W%V")

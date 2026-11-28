@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,7 +16,7 @@ class ItemContract(Strict):
     rule_id: str
     member_id: str | None
     action: str
-    facts: dict[str, Any] = Field(default_factory=dict)
+    facts: dict[str, object] = Field(default_factory=dict)
     assumptions: list[str] = Field(default_factory=list)
     confidence: Literal["high", "medium", "low"]
 
