@@ -65,6 +65,31 @@ def category_for(value: int, categories: Sequence[dict[str, object]]) -> tuple[s
     return cast(str, categories[-1]["name"]), cast(str, categories[-1]["code"])
 
 
+def _sub_index(
+    pollutant: str,
+    series: list[float | None],
+    config: dict[str, object],
+    reasons: list[str],
+) -> int | None:
+    averaging = int(cast(int, config["averaging_hours"]))
+    minimum = MIN_HOURS_24H if averaging == 24 else MIN_HOURS_8H
+    concentration = tail_mean(series, averaging, minimum)
+    if concentration is None:
+        return None
+    if pollutant == "ozone" and concentration > OZONE_1H_THRESHOLD:
+        hourly = [value for value in series[-averaging:] if value is not None]
+        concentration = max(hourly)
+        reasons.append("Ozone above 208 ug/m3 used the 1-hour value, as in CPCB guidance.")
+    if config.get("conversion") == "ug/m3 divided by 1000":
+        concentration /= 1000.0
+    bands = cast(list[dict[str, object]], config["bands"])
+    if uses_open_band(concentration, bands):
+        reasons.append(
+            f"{pollutant} is above the final CPCB band; AQI is saturated at the Severe maximum."
+        )
+    return interpolate(concentration, bands)
+
+
 def _score(
     hours: Sequence[HourPoint], breakpoints: dict[str, object]
 ) -> tuple[int | None, str, str, str | None, dict[str, int], list[str]]:
@@ -75,23 +100,9 @@ def _score(
     pollutants = cast(dict[str, dict[str, object]], breakpoints["pollutants"])
     for pollutant, config in pollutants.items():
         series = [point.values.get(pollutant) for point in hours]
-        averaging = int(cast(int, config["averaging_hours"]))
-        minimum = MIN_HOURS_24H if averaging == 24 else MIN_HOURS_8H
-        concentration = tail_mean(series, averaging, minimum)
-        if concentration is None:
-            continue
-        if pollutant == "ozone" and concentration > OZONE_1H_THRESHOLD:
-            hourly = [value for value in series[-averaging:] if value is not None]
-            concentration = max(hourly)
-            reasons.append("Ozone above 208 ug/m3 used the 1-hour value, as in CPCB guidance.")
-        if config.get("conversion") == "ug/m3 divided by 1000":
-            concentration /= 1000.0
-        bands = cast(list[dict[str, object]], config["bands"])
-        if uses_open_band(concentration, bands):
-            reasons.append(
-                f"{pollutant} is above the final CPCB band; AQI is saturated at the Severe maximum."
-            )
-        sub_indices[pollutant] = interpolate(concentration, bands)
+        value = _sub_index(pollutant, series, config, reasons)
+        if value is not None:
+            sub_indices[pollutant] = value
     pm_available = "pm2_5" in sub_indices or "pm10" in sub_indices
     if len(sub_indices) < 3 or not pm_available:
         reasons.append("fewer than three pollutants or no PM2.5/PM10")
@@ -131,6 +142,31 @@ def _outlook(
     )
 
 
+def _window_and_outlook(
+    hours: Sequence[HourPoint],
+    breakpoints: dict[str, object],
+    zone: ZoneInfo,
+    now: datetime | None,
+    include_outlook: bool,
+) -> tuple[list[HourPoint], AqiOutlook | None]:
+    window = list(hours[-24:])
+    outlook: AqiOutlook | None = None
+    if now is not None:
+        past, future = split_windows(hours, now, zone)
+        window = past
+        if include_outlook:
+            outlook = _outlook(future, breakpoints, zone)
+    return window, outlook
+
+
+def _window_end(
+    window: Sequence[HourPoint], now: datetime | None, zone: ZoneInfo
+) -> datetime | None:
+    if now is not None:
+        return as_utc(now).astimezone(zone).replace(minute=0, second=0, microsecond=0)
+    return window[-1].timestamp if window else None
+
+
 def compute_cpcb_style_aqi(
     hours: Sequence[HourPoint],
     breakpoints: dict[str, object],
@@ -141,19 +177,9 @@ def compute_cpcb_style_aqi(
 ) -> AqiResult:
     """Compute the worst sub-index; never claim this is a measured official AQI."""
     zone, _, _ = resolve_timezone(timezone)
-    window = list(hours[-24:])
-    outlook: AqiOutlook | None = None
-    if now is not None:
-        past, future = split_windows(hours, now, zone)
-        window = past
-        if include_outlook:
-            outlook = _outlook(future, breakpoints, zone)
+    window, outlook = _window_and_outlook(hours, breakpoints, zone, now, include_outlook)
     value, category, code, dominant, sub_indices, reasons = _score(window, breakpoints)
-    end_moment = (
-        as_utc(now).astimezone(zone).replace(minute=0, second=0, microsecond=0)
-        if now is not None
-        else (window[-1].timestamp if window else None)
-    )
+    end_moment = _window_end(window, now, zone)
     return AqiResult(
         value=value,
         category=category,

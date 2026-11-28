@@ -64,6 +64,44 @@ def trip_pm_mean(
     return weighted_window_mean(values, offset, duration_h)
 
 
+def _mode_result(
+    distance_km: float,
+    mode: str,
+    pm_mean: float,
+    config: dict[str, object],
+    assumptions: dict[str, object],
+    factors: dict[str, object],
+    occupancy: int | None,
+) -> ModeResult:
+    speed = float(cast(float | int | str, config["speed_kmh"]))
+    duration_h = distance_km / speed if speed > 0 else 0.0
+    exposure = exposure_range(
+        pm_mean, duration_h, "commute", MODE_TO_ENVIRONMENT.get(mode, "outdoor"), assumptions
+    ).index
+    default_occupancy = int(cast(int, config.get("default_occupancy", 1)))
+    chosen_occupancy = occupancy if occupancy and occupancy > 0 else default_occupancy
+    return ModeResult(
+        mode=mode,
+        time_min=round_significant(duration_h * 60),
+        exposure=exposure,
+        co2e_g=co2e_range(distance_km, mode, factors, chosen_occupancy),
+        rank=0,
+    )
+
+
+def _score_results(results: list[ModeResult]) -> None:
+    max_exposure = max((item.exposure.high for item in results), default=1.0) or 1.0
+    max_co2e = max((item.co2e_g.high for item in results), default=1.0) or 1.0
+    scores: dict[str, float] = {}
+    for item in results:
+        score = 0.6 * item.exposure.high / max_exposure + 0.4 * item.co2e_g.high / max_co2e
+        scores[item.mode] = score
+        item.note = f"Trade-off score {score:.2f}; indicative, not a safety rating."
+    results.sort(key=lambda item: scores[item.mode])
+    for rank, item in enumerate(results, start=1):
+        item.rank = rank
+
+
 def compare_commutes(
     distance_km: float,
     modes: list[str],
@@ -78,33 +116,18 @@ def compare_commutes(
     for mode in modes:
         if mode not in factors_by_mode:
             continue
-        config = factors_by_mode[mode]
-        speed = float(cast(float | int | str, config["speed_kmh"]))
-        duration_h = distance_km / speed if speed > 0 else 0.0
-        exposure = exposure_range(
-            pm_mean, duration_h, "commute", MODE_TO_ENVIRONMENT.get(mode, "outdoor"), assumptions
-        ).index
-        default_occupancy = int(cast(int, config.get("default_occupancy", 1)))
-        chosen_occupancy = occupancy if occupancy and occupancy > 0 else default_occupancy
         results.append(
-            ModeResult(
-                mode=mode,
-                time_min=round_significant(duration_h * 60),
-                exposure=exposure,
-                co2e_g=co2e_range(distance_km, mode, factors, chosen_occupancy),
-                rank=0,
+            _mode_result(
+                distance_km,
+                mode,
+                pm_mean,
+                factors_by_mode[mode],
+                assumptions,
+                factors,
+                occupancy,
             )
         )
-    max_exposure = max((item.exposure.high for item in results), default=1.0) or 1.0
-    max_co2e = max((item.co2e_g.high for item in results), default=1.0) or 1.0
-    scores: dict[str, float] = {}
-    for item in results:
-        score = 0.6 * item.exposure.high / max_exposure + 0.4 * item.co2e_g.high / max_co2e
-        scores[item.mode] = score
-        item.note = f"Trade-off score {score:.2f}; indicative, not a safety rating."
-    results.sort(key=lambda item: scores[item.mode])
-    for rank, item in enumerate(results, start=1):
-        item.rank = rank
+    _score_results(results)
     return results
 
 

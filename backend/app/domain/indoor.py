@@ -94,6 +94,18 @@ def _reference_now(hours: Sequence[HourPoint], now: datetime | None) -> datetime
     return datetime(1970, 1, 1, tzinfo=UTC)
 
 
+def _best_hour(numeric: list[float]) -> tuple[float, int]:
+    sums = prefix_sums(numeric)
+    means = [(sums[index + 1] - sums[index], index) for index in range(len(numeric))]
+    return min(means)
+
+
+def _vent_advice(start: datetime, end: datetime, zone: ZoneInfo, permitted: bool) -> str:
+    if permitted:
+        return f"Briefly ventilate around {format_local(start, zone)}-{format_local(end, zone)}."
+    return "Keep windows closed through the forecast peak; use filtered indoor air instead."
+
+
 def window_scheduler(
     hours: Sequence[HourPoint],
     breakpoints: dict[str, object],
@@ -109,18 +121,12 @@ def window_scheduler(
     if len(values) < 24 or any(value is None for value in values):
         return None
     numeric = [float(value) for value in values if value is not None]
-    sums = prefix_sums(numeric)
-    means = [(sums[index + 1] - sums[index], index) for index in range(len(numeric))]
-    mean_pm, index = min(means)
+    mean_pm, index = _best_hour(numeric)
     start = future[index].timestamp
     end = start + timedelta(hours=1)
     code = category_code(mean_pm, breakpoints)
     permitted = _category_rank(code, breakpoints) <= _category_rank(max_code, breakpoints)
-    advice = (
-        f"Briefly ventilate around {format_local(start, zone)}-{format_local(end, zone)}."
-        if permitted
-        else "Keep windows closed through the forecast peak; use filtered indoor air instead."
-    )
+    advice = _vent_advice(start, end, zone, permitted)
     return VentWindow(
         start=format_local(start, zone),
         end=format_local(end, zone),

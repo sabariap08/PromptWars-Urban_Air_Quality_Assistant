@@ -85,6 +85,39 @@ def _clean_number(value: object, name: str, errors: list[str], timestamp: str) -
     return number
 
 
+def _air_point(
+    air: dict[str, list[float | None]],
+    times_len: int,
+    raw_time: str,
+    index: int,
+    suspect: list[str],
+) -> tuple[dict[str, float | None], int]:
+    values: dict[str, float | None] = {}
+    present = 0
+    for name in AIR_VARIABLES:
+        value = air.get(name, [None] * times_len)[index]
+        values[name] = value
+        if value is not None:
+            present += 1
+        if value is not None and value > CEILINGS[name]:
+            suspect.append(f"{name} at {raw_time}")
+    return values, present
+
+
+def _weather_point(
+    weather: dict[str, list[float | None]], weather_index: int | None
+) -> dict[str, float | None]:
+    values: dict[str, float | None] = {}
+    for name in WEATHER_VARIABLES:
+        series = weather.get(name, [])
+        values[name] = (
+            series[weather_index]
+            if weather_index is not None and weather_index < len(series)
+            else None
+        )
+    return values
+
+
 def validate_forecast(
     air_payload: dict[str, object], weather_payload: dict[str, object], timezone: str | None = None
 ) -> ValidationReport:
@@ -104,22 +137,9 @@ def validate_forecast(
         if timestamp is None:
             errors.append(f"invalid timestamp {raw_time}")
             continue
-        values: dict[str, float | None] = {}
-        for name in AIR_VARIABLES:
-            value = air.get(name, [None] * len(times))[index]
-            values[name] = value
-            if value is not None:
-                present += 1
-            if value is not None and value > CEILINGS[name]:
-                suspect.append(f"{name} at {raw_time}")
-        weather_index = weather_by_time.get(timestamp)
-        for name in WEATHER_VARIABLES:
-            series = weather.get(name, [])
-            values[name] = (
-                series[weather_index]
-                if weather_index is not None and weather_index < len(series)
-                else None
-            )
+        values, found = _air_point(air, len(times), raw_time, index, suspect)
+        present += found
+        values.update(_weather_point(weather, weather_by_time.get(timestamp)))
         points.append(HourPoint(timestamp=timestamp, values=values))
     completeness = present / (len(points) * len(AIR_VARIABLES)) if points else 0.0
     return ValidationReport(

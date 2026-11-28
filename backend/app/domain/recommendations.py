@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import cast
 
+from app.domain import _recommendation_parts as _parts
 from app.domain.commute import avoided_co2e
 from app.domain.exposure import relative_change
 from app.domain.models import (
@@ -31,38 +32,14 @@ def shift_recommendation(
     label = decision.member_label or f"member {decision.member_id}"
     activity = decision.activity or "this activity"
     intro = f"For {label}, {activity} at {local_start}"
-    if decision.action == "shift":
-        action = f"For {label}, move {activity} to {local_start}: {decision.reason}"
-    elif decision.action == "keep":
-        action = f"{intro}: keep the usual time. {decision.reason}"
-    else:
-        action = f"{intro}: choose an indoor or shorter version. {decision.reason}"
+    action = _parts.shift_action(decision, intro, label, activity, local_start)
     return Recommendation(
         item_id=f"shift-{decision.routine_id}",
         kind=kind,
         member_id=decision.member_id,
         action=action,
-        facts={
-            "activity": activity,
-            "member_label": label,
-            "reason": decision.reason,
-            "usual_start": decision.usual_start,
-            "suggested_start": decision.suggested_start,
-            "suggested_start_local": local_start,
-            "usual_exposure_low": decision.usual_exposure.low,
-            "usual_exposure_high": decision.usual_exposure.high,
-            "plan_exposure_low": decision.best_exposure.low,
-            "plan_exposure_high": decision.best_exposure.high,
-            "improvement": decision.improvement,
-            "peak_category": decision.peak_category,
-        },
-        evidence=Evidence(
-            rule_id=f"PLAN-SHIFT-{decision.action.upper()}",
-            sources=[AIR_SOURCE, "CPCB-style AQI methodology (indicative)"],
-            provenance=PROVENANCE,
-            fetched_at=fetched_at,
-            assumptions=[decision.forecast_caveat, f"uncertainty band {decision.uncertainty}"],
-        ),
+        facts=_parts.shift_facts(decision, activity, label, local_start),
+        evidence=_parts.shift_evidence(decision, fetched_at, AIR_SOURCE, PROVENANCE),
         assumptions=[decision.forecast_caveat, "whole-duration hourly means; illustrative factors"],
         confidence="low" if low_confidence else "medium",
         impact=ImpactItem(exposure_index=decision.best_exposure, relative_change=change),
@@ -90,57 +67,21 @@ def indoor_recommendation(fix: IndoorFix, fetched_at: str) -> Recommendation:
     )
 
 
-def _mode_rows(comparison: CommuteComparison) -> list[dict[str, float | str]]:
-    return [
-        {
-            "mode": item.mode,
-            "rank": item.rank,
-            "time_min": item.time_min,
-            "exposure_low": item.exposure.low,
-            "exposure_high": item.exposure.high,
-            "co2e_low_g": item.co2e_g.low,
-            "co2e_high_g": item.co2e_g.high,
-        }
-        for item in comparison.modes
-    ]
-
-
 def commute_recommendation(
     comparison: CommuteComparison, fetched_at: str, low_confidence: bool
 ) -> Recommendation:
     """Build a commute recommendation with ranked modes and conditional CO2e savings."""
     best = comparison.modes[0] if comparison.modes else None
     saving, note = avoided_co2e(comparison)
-    action = (
-        f"For the {comparison.distance_km:g} km commute at {comparison.time_label}, "
-        f"{best.mode} has the best modeled trade-off ({best.time_min:g} min). {note}"
-        if best is not None
-        else f"No comparable modes for the {comparison.distance_km:g} km commute."
-    )
+    action = _parts.commute_action(comparison, best, note)
+    rows = _parts.mode_rows(comparison)
     return Recommendation(
         item_id=f"commute-{comparison.routine_id}",
         kind="commute",
         member_id=comparison.member_id,
         action=action,
-        facts={
-            "routine_id": comparison.routine_id,
-            "distance_km": comparison.distance_km,
-            "current_mode": comparison.current_mode,
-            "best_mode": best.mode if best else None,
-            "time_label": comparison.time_label,
-            "pm25_mean": comparison.pm25_mean,
-            "co2e_note": note,
-            "co2e_avoided_low_g": saving.low,
-            "co2e_avoided_high_g": saving.high,
-            "modes": _mode_rows(comparison),
-        },
-        evidence=Evidence(
-            rule_id="COMMUTE-COMPARE-001",
-            sources=[AIR_SOURCE, "Indicative passenger transport emission factors"],
-            provenance="modeled",
-            fetched_at=fetched_at,
-            assumptions=["illustrative exposure and emission factors; not a lifecycle assessment"],
-        ),
+        facts=_parts.commute_facts(comparison, best, saving, note, rows),
+        evidence=_parts.commute_evidence(fetched_at, AIR_SOURCE, PROVENANCE),
         assumptions=[note, "trip-window PM2.5 mean, not a 72-hour average"],
         confidence="low" if low_confidence else "medium",
         impact=ImpactItem(exposure_index=best.exposure if best else None, co2e_g=saving, note=note),

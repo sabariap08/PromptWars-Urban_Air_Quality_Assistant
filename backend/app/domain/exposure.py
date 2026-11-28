@@ -15,21 +15,28 @@ BASELINE_INDEX = 100.0
 BASELINE_RAW = BASELINE_PM25 * BASELINE_HOURS
 
 
-def exposure_range(
-    pm_mean: float,
-    duration_hours: float,
+def _lookup_factors(
     activity: str,
     mode: str,
     assumptions: dict[str, object],
-    sensitivity: str = "adult",
-) -> ExposureResult:
-    """Return low/high relative index using the supplied assumption tables."""
+    sensitivity: str,
+) -> tuple[dict[str, object], dict[str, object], float]:
     breathing_factors = cast(dict[str, dict[str, object]], assumptions["breathing_factor"])
     breathing = breathing_factors.get(activity, breathing_factors["light"])
     environments = cast(dict[str, dict[str, object]], assumptions["microenvironment_factor"])
     environment = environments.get(mode, environments["outdoor"])
     sensitivity_values = cast(dict[str, float], assumptions["sensitivity_multiplier"])
     multiplier = float(sensitivity_values.get(sensitivity, 1.0))
+    return breathing, environment, multiplier
+
+
+def _raw_exposure(
+    pm_mean: float,
+    duration_hours: float,
+    breathing: dict[str, object],
+    environment: dict[str, object],
+    multiplier: float,
+) -> tuple[float, float]:
     low = (
         pm_mean
         * duration_hours
@@ -44,6 +51,20 @@ def exposure_range(
         * cast(float, environment["high"])
         * multiplier
     )
+    return low, high
+
+
+def exposure_range(
+    pm_mean: float,
+    duration_hours: float,
+    activity: str,
+    mode: str,
+    assumptions: dict[str, object],
+    sensitivity: str = "adult",
+) -> ExposureResult:
+    """Return low/high relative index using the supplied assumption tables."""
+    breathing, environment, multiplier = _lookup_factors(activity, mode, assumptions, sensitivity)
+    low, high = _raw_exposure(pm_mean, duration_hours, breathing, environment, multiplier)
     scale = BASELINE_RAW / BASELINE_INDEX
     return ExposureResult(
         index=Range(

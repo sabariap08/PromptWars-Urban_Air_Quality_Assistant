@@ -29,39 +29,40 @@ def envelope(code: str, message: str) -> dict[str, object]:
     return {"error": {"code": code, "message": message, "request_id": request_id.get()}}
 
 
+async def _api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
+    """Convert an ``ApiError`` into a safe JSON response with its status code."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=envelope(exc.code, exc.message),
+    )
+
+
+async def _validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Convert validation failures into a 422 response with up to ten field details."""
+    errors = [
+        {"field": ".".join(str(part) for part in err["loc"][1:]), "message": err["msg"]}
+        for err in exc.errors()
+    ][:10]
+    return JSONResponse(
+        status_code=422,
+        content={
+            **envelope("VALIDATION_ERROR", "Request validation failed"),
+            "details": errors,
+        },
+    )
+
+
+async def _unexpected_handler(_: Request, exc: Exception) -> JSONResponse:
+    """Log the exception with a request ID and return a generic 500 envelope."""
+    logger.exception("Unhandled error request_id=%s type=%s", request_id.get(), type(exc).__name__)
+    return JSONResponse(
+        status_code=500,
+        content=envelope("INTERNAL_ERROR", "An unexpected error occurred"),
+    )
+
+
 def install_error_handlers(app: FastAPI) -> None:
     """Register handlers that never expose stack traces or connection strings."""
-
-    @app.exception_handler(ApiError)
-    async def api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
-        """Convert an ``ApiError`` into a safe JSON response with its status code."""
-        return JSONResponse(
-            status_code=exc.status_code,
-            content=envelope(exc.code, exc.message),
-        )
-
-    @app.exception_handler(RequestValidationError)
-    async def validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
-        """Convert validation failures into a 422 response with up to ten field details."""
-        errors = [
-            {"field": ".".join(str(part) for part in err["loc"][1:]), "message": err["msg"]}
-            for err in exc.errors()
-        ][:10]
-        return JSONResponse(
-            status_code=422,
-            content={
-                **envelope("VALIDATION_ERROR", "Request validation failed"),
-                "details": errors,
-            },
-        )
-
-    @app.exception_handler(Exception)
-    async def unexpected_handler(_: Request, exc: Exception) -> JSONResponse:
-        """Log the exception with a request ID and return a generic 500 envelope."""
-        logger.exception(
-            "Unhandled error request_id=%s type=%s", request_id.get(), type(exc).__name__
-        )
-        return JSONResponse(
-            status_code=500,
-            content=envelope("INTERNAL_ERROR", "An unexpected error occurred"),
-        )
+    app.exception_handler(ApiError)(_api_error_handler)
+    app.exception_handler(RequestValidationError)(_validation_handler)
+    app.exception_handler(Exception)(_unexpected_handler)

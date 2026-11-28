@@ -5,13 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-
-class DomainModel(BaseModel):
-    """Base for typed domain models; extra fields are rejected during validation."""
-
-    model_config = ConfigDict(extra="forbid")
+from app.domain._model_base import DomainModel
 
 
 class HourPoint(DomainModel):

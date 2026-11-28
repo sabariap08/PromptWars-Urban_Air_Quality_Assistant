@@ -6,10 +6,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from app.domain.models import HourPoint, ShiftDecision
+from app.domain.models import HourPoint, Range, ShiftDecision
 from app.domain.numeric import round_significant
 from app.domain.time_windows import format_local
 
+from ._selection_types import Candidate as _Candidate
+from ._selection_types import DecisionInputs, PlanInputs, PlanScores
 from .candidates import scored_candidates
 from .scoring import (
     action_for,
@@ -21,8 +23,6 @@ from .scoring import (
     uncertainty_for,
     zone_for,
 )
-
-_Candidate = tuple[str, datetime, float]
 
 
 def _select(scored: list[_Candidate], usual: str) -> tuple[_Candidate, _Candidate]:
@@ -37,38 +37,85 @@ def _improvement(usual_mean: float, best_mean: float, uncertainty: float) -> flo
     return (usual_score - best_score) / usual_score if usual_score else 0.0
 
 
-def _decision(
+def _decision_exposures(
     routine: dict[str, object],
-    member: dict[str, object],
-    zone: ZoneInfo,
     best: _Candidate,
     usual: _Candidate,
-    action: str,
-    reason: str,
-    improvement: float,
-    category: str,
-    uncertainty: float,
-    sensitivity: str,
     assumptions: dict[str, object],
-) -> ShiftDecision:
-    usual_exp = exposure_for(routine, usual[2], assumptions, sensitivity)
-    best_exp = exposure_for(routine, best[2], assumptions, sensitivity)
-    chosen = best[1] if action == "shift" else usual[1]
+    sensitivity: str,
+) -> tuple[Range, Range]:
+    return (
+        exposure_for(routine, usual[2], assumptions, sensitivity),
+        exposure_for(routine, best[2], assumptions, sensitivity),
+    )
+
+
+def _chosen_candidate(action: str, best: _Candidate, usual: _Candidate) -> _Candidate:
+    return best if action == "shift" else usual
+
+
+def _decision_identity(routine: dict[str, object], member: dict[str, object]) -> tuple[str, ...]:
+    return str(routine["id"]), str(member["id"]), member_label(member), str(routine["activity"])
+
+
+def _decision(inputs: DecisionInputs) -> ShiftDecision:
+    routine_id, member_id, label, activity = _decision_identity(inputs.routine, inputs.member)
+    usual_exp, best_exp = _decision_exposures(
+        inputs.routine, inputs.best, inputs.usual, inputs.assumptions, inputs.sensitivity
+    )
+    chosen = _chosen_candidate(inputs.action, inputs.best, inputs.usual)
     return ShiftDecision(
-        routine_id=str(routine["id"]),
-        member_id=str(member["id"]),
-        member_label=member_label(member),
-        activity=str(routine["activity"]),
-        action=action,
-        usual_start=usual[0],
-        suggested_start=best[0] if action == "shift" else usual[0],
-        suggested_start_local=format_local(chosen, zone),
+        routine_id=routine_id,
+        member_id=member_id,
+        member_label=label,
+        activity=activity,
+        action=inputs.action,
+        usual_start=inputs.usual[0],
+        suggested_start=chosen[0],
+        suggested_start_local=format_local(chosen[1], inputs.zone),
         usual_exposure=usual_exp,
-        best_exposure=best_exp if action == "shift" else usual_exp,
-        improvement=round_significant(improvement),
-        reason=reason,
-        uncertainty=round_significant(uncertainty),
-        peak_category=category,
+        best_exposure=best_exp if inputs.action == "shift" else usual_exp,
+        improvement=round_significant(inputs.improvement),
+        reason=inputs.reason,
+        uncertainty=round_significant(inputs.uncertainty),
+        peak_category=inputs.category,
+    )
+
+
+def _plan_scores(plan: PlanInputs) -> PlanScores:
+    current, future = split_future(plan.hours, plan.now, plan.zone)
+    scored = scored_candidates(plan.routine, future, current, plan.zone)
+    usual = str(plan.routine.get("usual_start", plan.routine["window_start"]))
+    best, usual_item = _select(scored, usual)
+    sensitivity = sensitivity_key(plan.member)
+    lead_hours = max(0.0, (best[1] - current).total_seconds() / 3600)
+    uncertainty = uncertainty_for(
+        future, plan.assumptions, plan.completeness, sensitivity, lead_hours
+    )
+    improvement = _improvement(usual_item[2], best[2], uncertainty)
+    category = pm_category(best[2], plan.breakpoints)
+    action, reason = action_for(
+        improvement, uncertainty, category, plan.member, plan.min_improvement
+    )
+    return PlanScores(
+        best, usual_item, action, reason, improvement, category, uncertainty, sensitivity
+    )
+
+
+def _decision_inputs(plan: PlanInputs, scores: PlanScores) -> DecisionInputs:
+    return DecisionInputs(
+        plan.routine,
+        plan.member,
+        plan.zone,
+        scores.best,
+        scores.usual,
+        scores.action,
+        scores.reason,
+        scores.improvement,
+        scores.category,
+        scores.uncertainty,
+        scores.sensitivity,
+        plan.assumptions,
     )
 
 
@@ -85,30 +132,18 @@ def plan_routine(
 ) -> ShiftDecision:
     """Evaluate future 30-minute candidates using whole-duration means and lead penalties."""
     zone = zone_for(timezone)
-    current, future = split_future(hours, now, zone)
-    scored = scored_candidates(routine, future, current, zone)
-    usual = str(routine.get("usual_start", routine["window_start"]))
-    best, usual_item = _select(scored, usual)
-    sensitivity = sensitivity_key(member)
-    lead_hours = max(0.0, (best[1] - current).total_seconds() / 3600)
-    uncertainty = uncertainty_for(future, assumptions, completeness, sensitivity, lead_hours)
-    improvement = _improvement(usual_item[2], best[2], uncertainty)
-    category = pm_category(best[2], breakpoints)
-    action, reason = action_for(improvement, uncertainty, category, member, min_improvement)
-    return _decision(
+    plan = PlanInputs(
         routine,
         member,
+        hours,
         zone,
-        best,
-        usual_item,
-        action,
-        reason,
-        improvement,
-        category,
-        uncertainty,
-        sensitivity,
+        breakpoints,
         assumptions,
+        completeness,
+        min_improvement,
+        now,
     )
+    return _decision(_decision_inputs(plan, _plan_scores(plan)))
 
 
 def plan_routines(
