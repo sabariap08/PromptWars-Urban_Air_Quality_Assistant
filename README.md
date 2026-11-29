@@ -17,7 +17,7 @@ The app deliberately avoids the obvious failure modes: it is not a map or AQI-on
 Copy the example environment file and edit it if credentials are available. An existing local `backend/.env` is ignored by Git; leave it in place rather than overwriting it:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example backend\.env
 ```
 
 Backend:
