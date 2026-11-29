@@ -4,19 +4,22 @@ import { TABS, type Tab } from '../types/navigation'
 type Props = { tab: Tab; onSelect: (tab: Tab) => void }
 
 /**
- * Renders the app's tablist with left/right arrow keyboard navigation.
+ * Renders the app's tablist with arrow, Home and End keyboard navigation.
  * @param tab - Currently selected tab id.
- * @param onSelect - Callback applied on click or arrow-key selection.
- * @returns A labelled tablist; arrow keys wrap around and move focus.
+ * @param onSelect - Callback applied on click or keyboard selection.
+ * @returns A labelled tablist; arrow keys wrap around and Home/End jump to the ends.
  */
 export function TabNav({ tab, onSelect }: Props) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    let next: number
+    if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = TABS.length - 1
+    else if (event.key === 'ArrowRight') next = (index + 1) % TABS.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
+    else return
     event.preventDefault()
-    const dir = event.key === 'ArrowRight' ? 1 : -1
-    const next = (index + dir + TABS.length) % TABS.length
     onSelect(TABS[next].id)
     tabRefs.current[next]?.focus()
   }
