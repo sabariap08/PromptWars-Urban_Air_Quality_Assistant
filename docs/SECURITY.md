@@ -35,7 +35,7 @@
 ## HTTP hardening
 
 - CORS origins come from `ALLOWED_ORIGINS`. Demo mode includes localhost dev and preview ports `5173` and `4173`; production requires explicit origins and rejects wildcard origins. Credentials are not allowed for wildcard origins.
-- Security headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a restrictive `Content-Security-Policy`.
+- Security headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a restrictive `Permissions-Policy` and a `Content-Security-Policy` with `object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`.
 - A coarse sliding-window limit applies per client IP before routing. `X-Forwarded-For` is honored only when the immediate peer is listed in `TRUSTED_PROXIES`; otherwise it is ignored.
 - Rate-limit buckets and in-memory repositories are bounded; stale buckets are removed and repository entries use LRU eviction.
 - A stricter per-minute limit applies to plan and assistant routes.

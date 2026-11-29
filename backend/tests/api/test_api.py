@@ -88,6 +88,16 @@ def test_regular_api_csp_stays_strict(client: TestClient) -> None:
     csp = client.get("/api/v1/health").headers["content-security-policy"]
     assert "cdn.jsdelivr.net" not in csp
     assert "script-src 'self'" in csp
+    assert "object-src 'none'" in csp
+    assert "base-uri 'self'" in csp
+    assert "frame-ancestors 'none'" in csp
+
+
+def test_permissions_policy_disables_unused_browser_features(client: TestClient) -> None:
+    policy = client.get("/api/v1/health").headers["permissions-policy"]
+    assert "camera=()" in policy
+    assert "microphone=()" in policy
+    assert "geolocation=()" in policy
 
 
 def test_health_and_status(client: TestClient) -> None:

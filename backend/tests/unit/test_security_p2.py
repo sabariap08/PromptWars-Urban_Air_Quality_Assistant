@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -19,6 +20,7 @@ from app.core.errors import ApiError
 from app.core.http import SlidingWindowLimitMiddleware
 from app.core.rate_limit import enforce_llm_limit
 from app.core.security import hash_token, new_token, verify_token
+from app.schemas.api import PledgeRequest
 from tests.conftest import household_body
 
 TOKEN_PATTERN = r"[A-Za-z0-9_-]{43}"
@@ -70,6 +72,12 @@ def test_new_token_is_urlsafe_random_and_verifiable() -> None:
     assert digest != token
     assert verify_token(token, digest)
     assert not verify_token(token + "x", digest)
+
+
+@pytest.mark.parametrize("community_code", ["$ne", "a.b", "bad$code"])
+def test_pledge_request_rejects_operator_like_community_codes(community_code: str) -> None:
+    with pytest.raises(ValidationError):
+        PledgeRequest(community_code=community_code, action_id="IN-VENT-001")
 
 
 @pytest.mark.asyncio
