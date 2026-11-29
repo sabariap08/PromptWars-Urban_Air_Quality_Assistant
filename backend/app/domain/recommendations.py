@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import cast
 
 from app.domain import _recommendation_parts as _parts
@@ -20,6 +21,20 @@ from app.domain.models import (
 
 AIR_SOURCE = "Open-Meteo Air Quality API, CAMS modeled forecast"
 PROVENANCE = "modeled"
+
+
+@dataclass(frozen=True)
+class RecommendationInputs:
+    """Deterministic plan values used to build ranked recommendations."""
+
+    decisions: Sequence[ShiftDecision]
+    fixes: Sequence[IndoorFix]
+    commutes: Sequence[CommuteComparison]
+    window: VentWindow | None
+    fetched_at: str
+    community_code: str | None
+    threshold: int
+    low_confidence: bool
 
 
 def shift_recommendation(
@@ -156,22 +171,19 @@ def rank_recommendations(items: list[Recommendation]) -> list[Recommendation]:
     return items
 
 
-def build_recommendations(
-    decisions: Sequence[ShiftDecision],
-    fixes: Sequence[IndoorFix],
-    commutes: Sequence[CommuteComparison],
-    window: VentWindow | None,
-    fetched_at: str,
-    community_code: str | None,
-    threshold: int,
-    low_confidence: bool,
-) -> list[Recommendation]:
+def build_recommendations(inputs: RecommendationInputs) -> list[Recommendation]:
     """Build, rank, and return all recommendations from the supplied plan inputs."""
-    items = [shift_recommendation(decision, fetched_at, low_confidence) for decision in decisions]
-    items += [indoor_recommendation(fix, fetched_at) for fix in fixes]
-    items += [commute_recommendation(item, fetched_at, low_confidence) for item in commutes]
-    if window is not None:
-        items.append(window_recommendation(window, fetched_at))
-    if community_code:
-        items.append(community_recommendation(community_code, threshold))
+    items = [
+        shift_recommendation(decision, inputs.fetched_at, inputs.low_confidence)
+        for decision in inputs.decisions
+    ]
+    items += [indoor_recommendation(fix, inputs.fetched_at) for fix in inputs.fixes]
+    items += [
+        commute_recommendation(item, inputs.fetched_at, inputs.low_confidence)
+        for item in inputs.commutes
+    ]
+    if inputs.window is not None:
+        items.append(window_recommendation(inputs.window, inputs.fetched_at))
+    if inputs.community_code:
+        items.append(community_recommendation(inputs.community_code, inputs.threshold))
     return rank_recommendations(items)

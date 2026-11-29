@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import httpx
@@ -28,6 +29,19 @@ from app.services._air_sample import SamplePayload, build_sample_payload
 
 SAMPLE_SOURCE = "Local synthetic sample scenario (not a live reading)"
 MODEL_SOURCE = "Open-Meteo Air Quality API (CAMS modeled forecast)"
+
+
+@dataclass(frozen=True)
+class ForecastRequest:
+    """Resolved coordinates, timezone and cache key for one forecast load."""
+
+    key: str
+    lat: float
+    lon: float
+    timezone_name: str
+    defaulted: bool
+    warning: str | None
+    now: datetime | None
 
 
 def utc_now() -> datetime:
@@ -75,9 +89,11 @@ class AirQualityService:
         bucket = as_utc(now).strftime("%Y%m%d%H") if now is not None else "live"
         key = f"air:{round(lat, 1)}:{round(lon, 1)}:{zone.key}:{bucket}"
 
+        request = ForecastRequest(key, lat, lon, zone.key, defaulted, warning, now)
+
         async def load() -> ForecastPayload:
             """Load or build the forecast payload for a single cache key."""
-            return await self._load(key, lat, lon, zone.key, defaulted, warning, now)
+            return await self._load(request)
 
         return await self.cache.get_or_create(key, load)
 
@@ -104,71 +120,50 @@ class AirQualityService:
 
     def _payload(
         self,
-        lat: float,
-        lon: float,
-        timezone_name: str,
-        defaulted: bool,
-        warning: str | None,
+        request: ForecastRequest,
         fetched_at: datetime,
         report: ValidationReport,
         sample_used: bool,
     ) -> ForecastPayload:
         """Validate fetched series and assemble the enriched forecast payload."""
-        zone, _, _ = resolve_timezone(timezone_name)
+        zone, _, _ = resolve_timezone(request.timezone_name)
         return build_payload(
             PayloadInputs(
-                lat,
-                lon,
-                timezone_name,
-                defaulted,
+                request.lat,
+                request.lon,
+                request.timezone_name,
+                request.defaulted,
                 fetched_at,
                 zone,
                 report,
-                compute_payload_aqi(report, fetched_at, timezone_name),
-                collect_warnings(report, warning),
+                compute_payload_aqi(report, fetched_at, request.timezone_name),
+                collect_warnings(report, request.warning),
                 sample_used,
                 SAMPLE_SOURCE if sample_used else MODEL_SOURCE,
             )
         )
 
-    def _snapshot(
-        self,
-        key: str,
-        payload: ForecastPayload,
-        report: ValidationReport,
-        fetched_at: datetime,
-        sample_used: bool,
-    ) -> ForecastSnapshot:
-        """Assemble the repository snapshot derived from an enriched payload."""
-        return build_snapshot(
-            SnapshotInputs(
-                key, payload, report, fetched_at, sample_used, self.config.forecast_ttl_seconds
-            )
-        )
-
-    async def _load(
-        self,
-        key: str,
-        lat: float,
-        lon: float,
-        timezone_name: str,
-        defaulted: bool,
-        warning: str | None,
-        now: datetime | None,
-    ) -> ForecastPayload:
-        stored = await self.repositories.snapshots.get(key)
+    async def _load(self, request: ForecastRequest) -> ForecastPayload:
+        stored = await self.repositories.snapshots.get(request.key)
         if stored and self._fresh(stored):
             self.last_fetched_at = self._parse(stored["fetched_at"])
             return stored["payload"]
-        fetched_at = as_utc(now) if now is not None else utc_now()
-        air, weather, sample_used = await self._fetch(lat, lon, timezone_name, fetched_at)
-        report = validate_forecast(air, weather, timezone_name)
-        payload = self._payload(
-            lat, lon, timezone_name, defaulted, warning, fetched_at, report, sample_used
+        fetched_at = as_utc(request.now) if request.now is not None else utc_now()
+        air, weather, sample_used = await self._fetch(
+            request.lat, request.lon, request.timezone_name, fetched_at
         )
+        report = validate_forecast(air, weather, request.timezone_name)
+        payload = self._payload(request, fetched_at, report, sample_used)
         self.last_fetched_at = fetched_at
-        snapshot = self._snapshot(key, payload, report, fetched_at, sample_used)
-        await self.repositories.snapshots.put(snapshot)
+        snapshot_inputs = SnapshotInputs(
+            request.key,
+            payload,
+            report,
+            fetched_at,
+            sample_used,
+            self.config.forecast_ttl_seconds,
+        )
+        await self.repositories.snapshots.put(build_snapshot(snapshot_inputs))
         return payload
 
     @staticmethod

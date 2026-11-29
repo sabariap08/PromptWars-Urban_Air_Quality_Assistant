@@ -15,6 +15,7 @@ from app.clients.open_meteo import AIR_URL, FORECAST_URL
 from app.core.errors import ApiError
 from app.repositories.in_memory import MemoryRepositories
 from app.services.air_quality import SAMPLE_SOURCE, AirQualityService
+from app.services.simulator import SimulationRequest
 from tests.conftest import household_body
 from tests.settings_factory import make_settings
 
@@ -34,7 +35,8 @@ async def test_simulator_compares_modes_with_grounded_difference(
 ) -> None:
     del mock_apis
     await store_household(services)
-    result = await services.simulator.simulate(HOUSEHOLD_ID, "r1", "car", "metro", 8, now=NOW)
+    request = SimulationRequest("car", "metro", 8, now=NOW)
+    result = await services.simulator.simulate(HOUSEHOLD_ID, "r1", request)
     assert result["household_id"] == HOUSEHOLD_ID
     assert result["routine_id"] == "r1"
     assert {item["mode"] for item in result["modes"]} == {"car", "metro"}
@@ -55,12 +57,14 @@ async def test_simulator_compares_modes_with_grounded_difference(
 @pytest.mark.asyncio
 async def test_simulator_rejects_unknown_household_and_routine(services: Services) -> None:
     with pytest.raises(ApiError) as missing_household:
-        await services.simulator.simulate("missing", "r1", "car", "metro", 8)
+        await services.simulator.simulate("missing", "r1", SimulationRequest("car", "metro", 8))
     assert missing_household.value.status_code == 404
     assert missing_household.value.code == "NOT_FOUND"
     await store_household(services)
     with pytest.raises(ApiError) as missing_routine:
-        await services.simulator.simulate(HOUSEHOLD_ID, "missing", "car", "metro", 8)
+        await services.simulator.simulate(
+            HOUSEHOLD_ID, "missing", SimulationRequest("car", "metro", 8)
+        )
     assert missing_routine.value.code == "NOT_FOUND"
     assert "Routine not found" in missing_routine.value.message
 

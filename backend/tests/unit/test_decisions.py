@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from app.domain.commute import compare_commutes
+from app.domain.commute import CommuteContext, compare_commutes
 from app.domain.exposure import Range
 from app.domain.impact import build_ledger
 from app.domain.indoor import audit_indoor, window_scheduler
 from app.domain.models import HourPoint, ShiftDecision
-from app.domain.recommendations import build_recommendations
+from app.domain.recommendations import RecommendationInputs, build_recommendations
 from app.services.data_store import (
     breakpoints,
     emission_factors,
@@ -19,11 +19,12 @@ from app.services.data_store import (
 
 A = exposure_assumptions()
 F = emission_factors()
+C = CommuteContext(A, F)
 BP = breakpoints()
 
 
 def test_commute_ranking_includes_tradeoffs_without_safety_claims() -> None:
-    results = compare_commutes(10, ["car", "bus", "metro", "cycle"], 120, A, F)
+    results = compare_commutes(10, ["car", "bus", "metro", "cycle"], 120, C)
     assert [item.rank for item in results] == [1, 2, 3, 4]
     assert {item.mode for item in results} == {"car", "bus", "metro", "cycle"}
     assert next(item for item in results if item.mode == "cycle").co2e_g.high == 0
@@ -106,9 +107,10 @@ def test_recommendations_are_ranked_and_grounded() -> None:
         },
         indoor_rules(),
     )
-    items = build_recommendations(
+    inputs = RecommendationInputs(
         [decision], fixes, [], None, "2026-11-27T00:00:00+00:00", "Green4U", 5, False
     )
+    items = build_recommendations(inputs)
     assert [item.rank for item in items] == list(range(1, len(items) + 1))
     assert len({item.item_id for item in items}) == len(items)
     assert all(item.evidence.rule_id for item in items)

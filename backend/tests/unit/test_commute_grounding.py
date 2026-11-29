@@ -6,12 +6,19 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from app.domain.commute import avoided_co2e, commute_modes, compare_commutes, trip_pm_mean
+from app.domain.commute import (
+    CommuteContext,
+    avoided_co2e,
+    commute_modes,
+    compare_commutes,
+    trip_pm_mean,
+)
 from app.domain.models import CommuteComparison, HourPoint
 from app.services.data_store import emission_factors, exposure_assumptions
 
 A = exposure_assumptions()
 F = emission_factors()
+C = CommuteContext(A, F)
 
 
 def make_comparison(current_mode: str) -> CommuteComparison:
@@ -21,7 +28,7 @@ def make_comparison(current_mode: str) -> CommuteComparison:
         member_id="m1",
         distance_km=8.0,
         current_mode=current_mode,
-        modes=compare_commutes(8.0, modes, 100.0, A, F),
+        modes=compare_commutes(8.0, modes, 100.0, C),
         pm25_mean=100.0,
         time_label="2026-11-27 09:00 IST",
     )
@@ -35,7 +42,7 @@ def test_commute_modes_keep_baseline_and_exclude_indoor() -> None:
 
 
 def test_compare_commutes_uses_realistic_default_occupancy() -> None:
-    results = compare_commutes(10.0, ["car", "metro"], 100.0, A, F)
+    results = compare_commutes(10.0, ["car", "metro"], 100.0, C)
     car = next(item for item in results if item.mode == "car")
     metro = next(item for item in results if item.mode == "metro")
     assert car.co2e_g.high == 1100

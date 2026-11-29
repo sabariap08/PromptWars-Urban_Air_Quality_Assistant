@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from app.domain.models import HourPoint
-from app.domain.planner import candidate_starts, plan_routine
+from app.domain.planner import PlanContext, candidate_starts, plan_routine
 from app.services.data_store import breakpoints, exposure_assumptions
 
 BP = breakpoints()
 A = exposure_assumptions()
+CONTEXT = PlanContext(BP, A, 1.0, 0.15)
 
 ROUTINE = {
     "id": "r1",
@@ -43,7 +44,7 @@ def test_shift_when_benefit_exceeds_threshold() -> None:
     values = [40.0] * 48
     values[9] = 220.0
     hours = make_hours(values)
-    decision = plan_routine(ROUTINE, ADULT, hours, BP, A, 1.0, 0.15)
+    decision = plan_routine(ROUTINE, ADULT, hours, CONTEXT)
     assert decision.action == "shift"
     assert decision.suggested_start != decision.usual_start
     assert decision.improvement > 0.15
@@ -51,7 +52,7 @@ def test_shift_when_benefit_exceeds_threshold() -> None:
 
 
 def test_keep_schedule_when_no_material_benefit() -> None:
-    decision = plan_routine(ROUTINE, ADULT, make_hours([100.0] * 24), BP, A, 1.0, 0.15)
+    decision = plan_routine(ROUTINE, ADULT, make_hours([100.0] * 24), CONTEXT)
     assert decision.action == "keep"
     assert decision.suggested_start == "09:00"
     assert "uncertainty" in decision.reason
@@ -59,19 +60,19 @@ def test_keep_schedule_when_no_material_benefit() -> None:
 
 def test_sensitive_member_gets_indoor_alternative_in_poor_air() -> None:
     child = {"id": "m1", "age_band": "child", "sensitive": True}
-    decision = plan_routine(ROUTINE, child, make_hours([100.0] * 24), BP, A, 1.0, 0.15)
+    decision = plan_routine(ROUTINE, child, make_hours([100.0] * 24), CONTEXT)
     assert decision.action == "indoor"
     assert decision.peak_category == "poor"
 
 
 def test_severe_air_forces_indoor_for_everyone() -> None:
-    decision = plan_routine(ROUTINE, ADULT, make_hours([400.0] * 24), BP, A, 1.0, 0.15)
+    decision = plan_routine(ROUTINE, ADULT, make_hours([400.0] * 24), CONTEXT)
     assert decision.action == "indoor"
     assert decision.peak_category in {"very_poor", "severe"}
 
 
 def test_low_completeness_increases_uncertainty() -> None:
     hours = make_hours([100.0] * 48)
-    high = plan_routine(ROUTINE, ADULT, hours, BP, A, 0.4, 0.15)
-    low = plan_routine(ROUTINE, ADULT, hours, BP, A, 1.0, 0.15)
+    high = plan_routine(ROUTINE, ADULT, hours, PlanContext(BP, A, 0.4, 0.15))
+    low = plan_routine(ROUTINE, ADULT, hours, CONTEXT)
     assert high.uncertainty > low.uncertainty

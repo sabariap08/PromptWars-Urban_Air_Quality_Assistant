@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, Header
 
@@ -14,8 +15,24 @@ from app.domain.records import HouseholdRecord
 from app.schemas.api import AskOut, AskRequest, PlanOut, PlanRequest, SimulateOut, SimulateRequest
 from app.services.llm.contracts import AnalysisBundle
 from app.services.plan import build_bundle
+from app.services.simulator import SimulationRequest
 
 router = APIRouter(prefix="/households", tags=["planning"])
+
+
+@dataclass
+class PlanDeps:
+    """Bundle shared services and current runtime settings for plan creation."""
+
+    services: Services
+    config: Settings
+
+
+def get_plan_deps(
+    services: Services = Depends(get_services), config: Settings = Depends(get_config)
+) -> PlanDeps:
+    """Combine shared services with the current runtime settings."""
+    return PlanDeps(services, config)
 
 
 async def _latest_bundle(
@@ -40,8 +57,7 @@ async def create_plan(
     household_id: str,
     payload: PlanRequest,
     authorization: str | None = Header(default=None),
-    services: Services = Depends(get_services),
-    config: Settings = Depends(get_config),
+    deps: PlanDeps = Depends(get_plan_deps),
     _limit: None = Depends(enforce_llm_limit),
 ) -> PlanOut:
     """Create and persist a plan within the configured time budget.
@@ -50,10 +66,10 @@ async def create_plan(
         ApiError: If authentication fails, the budget expires, or the LLM limit is exceeded.
 
     """
-    await require_auth(household_id, services, authorization)
+    await require_auth(household_id, deps.services, authorization)
     try:
-        async with asyncio.timeout(config.plan_time_budget_seconds):
-            plan = await services.plans.create_plan(household_id, payload.user_note)
+        async with asyncio.timeout(deps.config.plan_time_budget_seconds):
+            plan = await deps.services.plans.create_plan(household_id, payload.user_note)
     except TimeoutError as exc:
         raise ApiError(
             504, "PLAN_TIME_BUDGET_EXCEEDED", "Plan generation took too long. Please try again."
@@ -75,13 +91,8 @@ async def simulate(
 
     """
     await require_auth(household_id, services, authorization)
-    result = await services.simulator.simulate(
-        household_id,
-        payload.routine_id,
-        payload.option_a,
-        payload.option_b,
-        payload.distance_km,
-    )
+    request = SimulationRequest(payload.option_a, payload.option_b, payload.distance_km)
+    result = await services.simulator.simulate(household_id, payload.routine_id, request)
     return SimulateOut.model_validate(result)
 
 

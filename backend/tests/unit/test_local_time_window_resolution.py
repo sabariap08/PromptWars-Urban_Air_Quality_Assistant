@@ -8,9 +8,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.domain.aqi import compute_cpcb_style_aqi
+from app.domain.aqi import AqiOptions, compute_cpcb_style_aqi
 from app.domain.models import HourPoint, Range, ShiftDecision
-from app.domain.planner import plan_routine
+from app.domain.planner import PlanContext, plan_routine
 from app.domain.recommendations import shift_recommendation
 from app.domain.validation import validate_forecast
 from app.services.data_store import breakpoints, exposure_assumptions
@@ -50,14 +50,8 @@ def test_live_shaped_payload_aqi_ends_at_current_hour() -> None:
         payload["air"]["hourly"]["pm2_5"][index] = 900.0
     report = validate_forecast(payload["air"], payload["weather"], "Asia/Kolkata")
     now = datetime(2026, 11, 27, 14, tzinfo=ZoneInfo("Asia/Kolkata"))
-    result = compute_cpcb_style_aqi(
-        report.hours,
-        BP,
-        report.completeness,
-        now=now,
-        timezone="Asia/Kolkata",
-        include_outlook=True,
-    )
+    options = AqiOptions(now=now, timezone="Asia/Kolkata", include_outlook=True)
+    result = compute_cpcb_style_aqi(report.hours, BP, report.completeness, options)
     assert result.window_label == "last 24 h to 14:00 IST"
     assert result.window_end is not None and "14:00 IST" in result.window_end
     assert result.value is not None and result.value < 100
@@ -112,9 +106,8 @@ def test_planner_uses_future_hours_for_local_candidate() -> None:
         "window_end": "19:30",
         "mode": "walk",
     }
-    decision = plan_routine(
-        routine, {"id": "m1", "age_band": "adult"}, hours, BP, A, 1.0, 0.15, now=now, timezone=zone
-    )
+    context = PlanContext(BP, A, 1.0, 0.15, now=now, timezone=zone)
+    decision = plan_routine(routine, {"id": "m1", "age_band": "adult"}, hours, context)
     assert decision.suggested_start == "18:00"
     assert "18:00 IST" in decision.suggested_start_local
 

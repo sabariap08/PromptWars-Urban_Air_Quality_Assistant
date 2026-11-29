@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from app.domain._time_fields import zone_for
 from app.domain.config_records import EmissionFactorsConfig, EmissionModeConfig, ExposureConfig
-from app.domain.exposure import exposure_range
+from app.domain.exposure import ExposureContext, exposure_range
 from app.domain.models import CommuteComparison, HourPoint, ModeResult, Range
 from app.domain.numeric import round_significant, weighted_window_mean
 from app.domain.records import RoutineRecord
@@ -23,6 +24,25 @@ MODE_TO_ENVIRONMENT = {
     "bus": "bus",
     "metro": "metro",
 }
+
+
+@dataclass(frozen=True)
+class CommuteContext:
+    """Shared exposure and emission assumptions for one commute comparison."""
+
+    assumptions: ExposureConfig
+    factors: EmissionFactorsConfig
+    occupancy: int | None = None
+
+
+@dataclass(frozen=True)
+class ModeContext:
+    """Resolved mode configuration for one commute option."""
+
+    config: EmissionModeConfig
+    assumptions: ExposureConfig
+    factors: EmissionFactorsConfig
+    occupancy: int | None
 
 
 def co2e_range(
@@ -58,27 +78,25 @@ def trip_pm_mean(
     return weighted_window_mean(values, offset, duration_h)
 
 
-def _mode_result(
-    distance_km: float,
-    mode: str,
-    pm_mean: float,
-    config: EmissionModeConfig,
-    assumptions: ExposureConfig,
-    factors: EmissionFactorsConfig,
-    occupancy: int | None,
-) -> ModeResult:
-    speed = config["speed_kmh"]
+def _mode_result(distance_km: float, mode: str, pm_mean: float, context: ModeContext) -> ModeResult:
+    speed = context.config["speed_kmh"]
     duration_h = distance_km / speed if speed > 0 else 0.0
     exposure = exposure_range(
-        pm_mean, duration_h, "commute", MODE_TO_ENVIRONMENT.get(mode, "outdoor"), assumptions
+        pm_mean,
+        duration_h,
+        "commute",
+        MODE_TO_ENVIRONMENT.get(mode, "outdoor"),
+        ExposureContext(context.assumptions),
     ).index
-    default_occupancy = config.get("default_occupancy", 1)
-    chosen_occupancy = occupancy if occupancy and occupancy > 0 else default_occupancy
+    default_occupancy = context.config.get("default_occupancy", 1)
+    chosen_occupancy = (
+        context.occupancy if context.occupancy and context.occupancy > 0 else default_occupancy
+    )
     return ModeResult(
         mode=mode,
         time_min=round_significant(duration_h * 60),
         exposure=exposure,
-        co2e_g=co2e_range(distance_km, mode, factors, chosen_occupancy),
+        co2e_g=co2e_range(distance_km, mode, context.factors, chosen_occupancy),
         rank=0,
     )
 
@@ -97,30 +115,18 @@ def _score_results(results: list[ModeResult]) -> None:
 
 
 def compare_commutes(
-    distance_km: float,
-    modes: list[str],
-    pm_mean: float,
-    assumptions: ExposureConfig,
-    factors: EmissionFactorsConfig,
-    occupancy: int | None = None,
+    distance_km: float, modes: list[str], pm_mean: float, context: CommuteContext
 ) -> list[ModeResult]:
     """Rank by a documented trade-off score, not by an unsupported 'safest' claim."""
     results: list[ModeResult] = []
-    factors_by_mode = factors["modes"]
+    factors_by_mode = context.factors["modes"]
     for mode in modes:
         if mode not in factors_by_mode:
             continue
-        results.append(
-            _mode_result(
-                distance_km,
-                mode,
-                pm_mean,
-                factors_by_mode[mode],
-                assumptions,
-                factors,
-                occupancy,
-            )
+        mode_context = ModeContext(
+            factors_by_mode[mode], context.assumptions, context.factors, context.occupancy
         )
+        results.append(_mode_result(distance_km, mode, pm_mean, mode_context))
     _score_results(results)
     return results
 

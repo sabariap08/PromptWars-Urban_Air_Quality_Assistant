@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -48,18 +49,22 @@ def pm_series(hours: Sequence[HourPoint]) -> list[float]:
     return [value if value is not None else fill for value in values]
 
 
-def _score_start(
-    start: str,
-    hours: Sequence[HourPoint],
-    current: datetime,
-    zone: ZoneInfo,
-    values: Sequence[float],
-    sums: Sequence[float],
-    duration_h: float,
-) -> tuple[str, datetime, float]:
-    occurrence = next_occurrence(start, current, zone)
-    offset = hour_offset(hours, occurrence, zone)
-    mean = weighted_window_mean(values, offset, duration_h, sums)
+@dataclass(frozen=True)
+class ScoreContext:
+    """Shared forecast context for scoring one candidate start."""
+
+    hours: Sequence[HourPoint]
+    current: datetime
+    zone: ZoneInfo
+    values: Sequence[float]
+    sums: Sequence[float]
+    duration_h: float
+
+
+def _score_start(start: str, context: ScoreContext) -> tuple[str, datetime, float]:
+    occurrence = next_occurrence(start, context.current, context.zone)
+    offset = hour_offset(context.hours, occurrence, context.zone)
+    mean = weighted_window_mean(context.values, offset, context.duration_h, context.sums)
     return (start, occurrence, mean)
 
 
@@ -78,4 +83,5 @@ def scored_candidates(
     usual = routine["usual_start"]
     if usual not in starts:
         starts.append(usual)
-    return [_score_start(start, hours, current, zone, values, sums, duration_h) for start in starts]
+    context = ScoreContext(hours, current, zone, values, sums, duration_h)
+    return [_score_start(start, context) for start in starts]

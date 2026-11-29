@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from groq import APIConnectionError, APITimeoutError
 
 from app.core.cache import stable_hash
@@ -17,6 +19,17 @@ from app.services.llm.prompts import (
     narration_user_prompt,
 )
 from app.services.llm.validation import validate_narration
+
+
+@dataclass(frozen=True)
+class NarrationWrite:
+    """Validated narration output and the cache policy for storing it."""
+
+    key: str
+    output: NarrationOutput
+    mode: str
+    reason: str | None
+    cache: bool
 
 
 class NarrationService:
@@ -61,7 +74,8 @@ class NarrationService:
         self, key: str, bundle: AnalysisBundle, reason: str | None, cache: bool
     ) -> tuple[NarrationOutput, str, str | None]:
         """Return a safe fallback narration, caching it only when requested."""
-        return await self._result(key, fallback_narration(bundle), "fallback", reason, cache)
+        write = NarrationWrite(key, fallback_narration(bundle), "fallback", reason, cache)
+        return await self._result(write)
 
     async def narrate(self, bundle: AnalysisBundle) -> tuple[NarrationOutput, str, str | None]:
         """Return narration, mode, and reason code, reusing valid cache entries."""
@@ -79,21 +93,14 @@ class NarrationService:
         validated, validation_reason = validate_narration(raw, bundle, claims)
         if validated is None:
             return await self._fallback(key, bundle, validation_reason, False)
-        return await self._result(key, validated, "ai", None, True)
+        return await self._result(NarrationWrite(key, validated, "ai", None, True))
 
-    async def _result(
-        self,
-        key: str,
-        output: NarrationOutput,
-        mode: str,
-        reason: str | None,
-        cache: bool,
-    ) -> tuple[NarrationOutput, str, str | None]:
-        if cache:
+    async def _result(self, write: NarrationWrite) -> tuple[NarrationOutput, str, str | None]:
+        if write.cache:
             payload: dict[str, object] = {
-                "output": output.model_dump(mode="json"),
-                "mode": mode,
-                "reason_code": reason,
+                "output": write.output.model_dump(mode="json"),
+                "mode": write.mode,
+                "reason_code": write.reason,
             }
-            await self.repository.put(key, payload, self.config.narration_ttl_seconds)
-        return output, mode, reason
+            await self.repository.put(write.key, payload, self.config.narration_ttl_seconds)
+        return write.output, write.mode, write.reason

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.domain.commute import co2e_range
-from app.domain.exposure import exposure_range, relative_change
+from app.domain.exposure import ExposureContext, exposure_range, relative_change
 from app.domain.models import Range
 from app.services.data_store import emission_factors, exposure_assumptions
 
@@ -11,15 +11,15 @@ A = exposure_assumptions()
 
 
 def test_exposure_range_uses_activity_and_mode_factors() -> None:
-    result = exposure_range(100, 1, "light", "walk", A)
+    result = exposure_range(100, 1, "light", "walk", ExposureContext(A))
     assert result.index.low == 66
     assert result.index.high == 110
     assert result.label == "Illustrative exposure model, not measurement"
 
 
 def test_sensitivity_multiplier_changes_bounds() -> None:
-    adult = exposure_range(100, 1, "light", "walk", A, "adult")
-    child = exposure_range(100, 1, "light", "walk", A, "child")
+    adult = exposure_range(100, 1, "light", "walk", ExposureContext(A, "adult"))
+    child = exposure_range(100, 1, "light", "walk", ExposureContext(A, "child"))
     assert child.index.low > adult.index.low
     assert child.sensitivity == 1.25
 

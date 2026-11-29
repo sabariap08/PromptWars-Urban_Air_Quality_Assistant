@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from app.domain.config_records import ExposureConfig, FactorConfig
 from app.domain.models import ExposureResult, Range
 from app.domain.numeric import round_significant
 
-__all__ = ["ExposureResult", "Range", "exposure_range", "relative_change"]
+__all__ = ["ExposureContext", "ExposureResult", "Range", "exposure_range", "relative_change"]
 
 BASELINE_PM25 = 25.0
 BASELINE_HOURS = 8.0
@@ -39,16 +41,25 @@ def _raw_exposure(
     return low, high
 
 
+@dataclass(frozen=True)
+class ExposureContext:
+    """Assumption tables and sensitivity used for exposure arithmetic."""
+
+    assumptions: ExposureConfig
+    sensitivity: str = "adult"
+
+
 def exposure_range(
     pm_mean: float,
     duration_hours: float,
     activity: str,
     mode: str,
-    assumptions: ExposureConfig,
-    sensitivity: str = "adult",
+    context: ExposureContext,
 ) -> ExposureResult:
     """Return low/high relative index using the supplied assumption tables."""
-    breathing, environment, multiplier = _lookup_factors(activity, mode, assumptions, sensitivity)
+    breathing, environment, multiplier = _lookup_factors(
+        activity, mode, context.assumptions, context.sensitivity
+    )
     low, high = _raw_exposure(pm_mean, duration_hours, breathing, environment, multiplier)
     scale = BASELINE_RAW / BASELINE_INDEX
     return ExposureResult(

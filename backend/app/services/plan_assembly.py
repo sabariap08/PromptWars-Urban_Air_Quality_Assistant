@@ -1,67 +1,83 @@
-"""Private assembly helpers for household plan records and commutes."""
+"""Assembly of commute comparisons, impact ledgers and final plan records."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from app.core.json_types import JsonObject
-from app.domain.commute import commute_modes, compare_commutes, trip_pm_mean
+from app.domain.commute import CommuteContext, commute_modes, compare_commutes, trip_pm_mean
 from app.domain.config_records import EmissionFactorsConfig, ExposureConfig
-from app.domain.models import CommuteComparison, HourPoint
-from app.domain.records import HouseholdRecord, PlanRecord, RoutineRecord
+from app.domain.models import AqiResult, CommuteComparison, HourPoint, ImpactLedger
+from app.domain.records import ForecastPayload, HouseholdRecord, PlanRecord, RoutineRecord
 from app.domain.time_windows import abbreviation, format_local, local_iso, next_occurrence
-from app.services._plan_types import PlanRecordInputs
 from app.services.data_store import emission_factors, exposure_assumptions
+from app.services.llm.contracts import NarrationOutput
+from app.services.plan_context import PlanAnalysis, PreparedHousehold
 
 COMMUTE_ACTIVITIES = {"school_commute", "work_commute"}
 
 
-def _commute_comparison(
-    routine: RoutineRecord,
-    hours: list[HourPoint],
-    now: datetime,
-    zone: ZoneInfo,
-    factors: EmissionFactorsConfig,
-    assumptions: ExposureConfig,
-) -> CommuteComparison:
-    """Build one commute comparison for a routine and forecast window."""
+@dataclass(frozen=True)
+class CommuteInputs:
+    """Cached factors and local timing context for commute comparisons."""
+
+    hours: list[HourPoint]
+    now: datetime
+    zone: ZoneInfo
+    factors: EmissionFactorsConfig
+    assumptions: ExposureConfig
+
+
+@dataclass(frozen=True)
+class PlanRecordInputs:
+    """Resolved values used to assemble one plan record."""
+
+    household_id: str
+    household: HouseholdRecord
+    prepared: PreparedHousehold
+    reference: datetime
+    forecast: ForecastPayload
+    aqi: AqiResult
+    analysis: PlanAnalysis
+    narration: NarrationOutput
+    mode: str
+    reason: str | None
+    ledger: ImpactLedger
+    low_confidence: bool
+    stale: bool
+    provider_error: str | None
+
+
+def _commute_comparison(routine: RoutineRecord, inputs: CommuteInputs) -> CommuteComparison:
+    """Build one commute comparison for a routine and cached context."""
     current_mode = str(routine["mode"])
-    modes = commute_modes(current_mode, factors)
-    start = next_occurrence(str(routine["usual_start"]), now, zone)
-    trip_pm = trip_pm_mean(hours, routine, now, zone)
+    modes = commute_modes(current_mode, inputs.factors)
+    start = next_occurrence(str(routine["usual_start"]), inputs.now, inputs.zone)
+    trip_pm = trip_pm_mean(inputs.hours, routine, inputs.now, inputs.zone)
     distance = routine["distance_km"]
     return CommuteComparison(
         routine_id=str(routine["id"]),
         member_id=str(routine["member_id"]),
         distance_km=distance,
         current_mode=current_mode,
-        modes=compare_commutes(distance, modes, trip_pm, assumptions, factors),
+        modes=compare_commutes(
+            distance, modes, trip_pm, CommuteContext(inputs.assumptions, inputs.factors)
+        ),
         pm25_mean=trip_pm,
-        time_label=format_local(start, zone),
+        time_label=format_local(start, inputs.zone),
     )
 
 
 def build_commutes(
     household: HouseholdRecord, hours: list[HourPoint], now: datetime, zone: ZoneInfo
 ) -> list[CommuteComparison]:
-    """Compare commute modes for every commute routine in a household.
-
-    Args:
-        household: Household record containing routines.
-        hours: Validated hourly forecast points.
-        now: UTC reference instant for the next routine occurrence.
-        zone: Local timezone used for time labels.
-
-    Returns:
-        One comparison per school or work commute routine.
-
-    """
-    factors = emission_factors()
-    assumptions = exposure_assumptions()
+    """Compare commute modes for every commute routine in a household."""
+    inputs = CommuteInputs(hours, now, zone, emission_factors(), exposure_assumptions())
     routines = household["routines"]
     return [
-        _commute_comparison(routine, hours, now, zone, factors, assumptions)
+        _commute_comparison(routine, inputs)
         for routine in routines
         if routine.get("activity") in COMMUTE_ACTIVITIES
     ]
@@ -107,15 +123,7 @@ def _status(inputs: PlanRecordInputs) -> JsonObject:
 
 
 def build_plan_record(inputs: PlanRecordInputs) -> PlanRecord:
-    """Assemble the JSON-safe plan record stored by the plan service.
-
-    Args:
-        inputs: All resolved values needed for one plan record.
-
-    Returns:
-        Plan mapping with data notes, impact, narration, and status.
-
-    """
+    """Assemble the JSON-safe plan record stored by the plan service."""
     generated_at = local_iso(inputs.reference, inputs.prepared.zone)
     return {
         "id": f"plan-{inputs.household_id}-{generated_at}",

@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
-from app.domain.config_records import BreakpointsConfig, ExposureConfig
+from app.domain.config_records import ExposureConfig
 from app.domain.models import HourPoint, Range, ShiftDecision
 from app.domain.numeric import round_significant
 from app.domain.records import MemberRecord, RoutineRecord
 from app.domain.time_windows import format_local
 
 from ._selection_types import Candidate as _Candidate
-from ._selection_types import DecisionInputs, PlanInputs, PlanScores
+from ._selection_types import DecisionInputs, PlanContext, PlanInputs, PlanScores
 from .candidates import scored_candidates
 from .scoring import (
     action_for,
@@ -125,25 +123,19 @@ def plan_routine(
     routine: RoutineRecord,
     member: MemberRecord,
     hours: Sequence[HourPoint],
-    breakpoints: BreakpointsConfig,
-    assumptions: ExposureConfig,
-    completeness: float,
-    min_improvement: float,
-    now: datetime | None = None,
-    timezone: str | ZoneInfo | None = None,
+    context: PlanContext,
 ) -> ShiftDecision:
     """Evaluate future 30-minute candidates using whole-duration means and lead penalties."""
-    zone = zone_for(timezone)
     plan = PlanInputs(
         routine,
         member,
         hours,
-        zone,
-        breakpoints,
-        assumptions,
-        completeness,
-        min_improvement,
-        now,
+        zone_for(context.timezone),
+        context.breakpoints,
+        context.assumptions,
+        context.completeness,
+        context.min_improvement,
+        context.now,
     )
     return _decision(_decision_inputs(plan, _plan_scores(plan)))
 
@@ -157,12 +149,7 @@ def plan_routines(
     routines: Sequence[RoutineRecord],
     members: Sequence[MemberRecord],
     hours: Sequence[HourPoint],
-    breakpoints: BreakpointsConfig,
-    assumptions: ExposureConfig,
-    completeness: float,
-    min_improvement: float,
-    now: datetime | None = None,
-    timezone: str | ZoneInfo | None = None,
+    context: PlanContext,
 ) -> list[ShiftDecision]:
     """Plan flexible routines, using a default adult member when one is missing."""
     member_map = {str(member["id"]): member for member in members}
@@ -171,12 +158,7 @@ def plan_routines(
             routine,
             member_map.get(str(routine["member_id"]), _default_member(routine["member_id"])),
             hours,
-            breakpoints,
-            assumptions,
-            completeness,
-            min_improvement,
-            now,
-            timezone,
+            context,
         )
         for routine in routines
         if routine.get("flexible", True)

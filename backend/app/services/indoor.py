@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from app.domain.indoor import audit_indoor, window_scheduler
@@ -14,6 +15,16 @@ from app.services.data_store import breakpoints, indoor_rules
 from app.services.plan import hours_from_payload
 
 
+@dataclass(frozen=True)
+class IndoorRequest:
+    """Location and reference time for one indoor audit."""
+
+    lat: float
+    lon: float
+    timezone: str | None = None
+    now: datetime | None = None
+
+
 class IndoorService:
     """Audit indoor sources and schedule a labeled ventilation window."""
 
@@ -22,14 +33,7 @@ class IndoorService:
         self.repositories = repositories
         self.air = air
 
-    async def audit(
-        self,
-        housing: HousingRecord,
-        lat: float,
-        lon: float,
-        timezone: str | None = None,
-        now: datetime | None = None,
-    ) -> dict[str, object]:
+    async def audit(self, housing: HousingRecord, request: IndoorRequest) -> dict[str, object]:
         """Return ranked indoor fixes and heuristic ventilation for a location.
 
         Raises:
@@ -37,10 +41,13 @@ class IndoorService:
 
         """
         fixes = audit_indoor(housing, indoor_rules())
-        zone, defaulted, _ = resolve_timezone(timezone)
-        forecast = await self.air.get_forecast(lat, lon, timezone=zone.key, now=now)
+        zone, defaulted, _ = resolve_timezone(request.timezone)
+        forecast = await self.air.get_forecast(
+            request.lat, request.lon, timezone=zone.key, now=request.now
+        )
         hours = hours_from_payload(forecast)
-        reference = as_utc(now) if now is not None else parse_timestamp(forecast["fetched_at"])
+        fetched = parse_timestamp(forecast["fetched_at"])
+        reference = as_utc(request.now) if request.now is not None else fetched
         window = window_scheduler(hours, breakpoints(), now=reference, timezone=zone)
         return {
             "fixes": [fix.model_dump(mode="json") for fix in fixes],

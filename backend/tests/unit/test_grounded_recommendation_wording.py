@@ -10,8 +10,12 @@ from pydantic import ValidationError
 
 from app.domain.exposure import Range
 from app.domain.models import HourPoint, ShiftDecision
-from app.domain.planner import plan_routine
-from app.domain.recommendations import build_recommendations, shift_recommendation
+from app.domain.planner import PlanContext, plan_routine
+from app.domain.recommendations import (
+    RecommendationInputs,
+    build_recommendations,
+    shift_recommendation,
+)
 from app.services.data_store import breakpoints, exposure_assumptions, indoor_rules
 
 BP = breakpoints()
@@ -60,7 +64,8 @@ def decision(action: str, routine_id: str = "r1") -> ShiftDecision:
 
 
 def test_planner_populates_activity_and_member_label() -> None:
-    result = plan_routine(ROUTINE, MEMBER, make_hours([100.0] * 24), BP, A, 1.0, 0.15, now=NOW)
+    context = PlanContext(BP, A, 1.0, 0.15, now=NOW)
+    result = plan_routine(ROUTINE, MEMBER, make_hours([100.0] * 24), context)
     assert result.activity == "outdoor_play"
     assert "m1" in result.member_label
     assert "adult" in result.member_label.lower()
@@ -92,7 +97,7 @@ def test_keep_does_not_instruct_a_move() -> None:
 
 
 def test_plan_recommendations_have_unique_ids_and_contiguous_ranks() -> None:
-    items = build_recommendations(
+    inputs = RecommendationInputs(
         [decision("shift", "r1"), decision("keep", "r2"), decision("indoor", "r3")],
         [],
         [],
@@ -102,6 +107,7 @@ def test_plan_recommendations_have_unique_ids_and_contiguous_ranks() -> None:
         5,
         False,
     )
+    items = build_recommendations(inputs)
     assert len({item.item_id for item in items}) == len(items)
     assert [item.rank for item in items] == list(range(1, len(items) + 1))
     assert {"shift", "keep", "indoor"} <= {item.kind for item in items}

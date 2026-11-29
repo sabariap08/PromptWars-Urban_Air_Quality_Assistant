@@ -20,6 +20,7 @@ from app.domain.time_windows import (
     split_windows,
 )
 
+from ._selection_types import PlanContext
 from .candidates import STEP_MINUTES, candidate_starts, clock_to_hours, pm_series
 from .scoring import (
     CAP_CODES,
@@ -38,6 +39,7 @@ __all__ = [
     "UTC",
     "Any",
     "HourPoint",
+    "PlanContext",
     "Sequence",
     "ShiftDecision",
     "ZoneInfo",

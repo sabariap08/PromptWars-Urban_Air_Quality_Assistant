@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from app.domain._aqi_category import pm25_category_code as pm_category
 from app.domain._time_fields import reference_now, split_future, zone_for
 from app.domain.config_records import ExposureConfig
-from app.domain.exposure import exposure_range
+from app.domain.exposure import ExposureContext, exposure_range
 from app.domain.models import HourPoint, Range
 from app.domain.records import MemberRecord, RoutineRecord
 
@@ -62,13 +62,13 @@ def exposure_for(
 ) -> Range:
     """Return the relative exposure range for a routine at a given PM2.5 mean."""
     duration_h = routine["duration_min"] / 60
+    context = ExposureContext(assumptions, sensitivity)
     result = exposure_range(
         pm_mean,
         duration_h,
         routine["activity"],
         routine.get("mode", "outdoor"),
-        assumptions,
-        sensitivity,
+        context,
     )
     return result.index
 

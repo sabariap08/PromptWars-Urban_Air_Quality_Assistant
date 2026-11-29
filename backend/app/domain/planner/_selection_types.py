@@ -14,6 +14,17 @@ from app.domain.records import MemberRecord, RoutineRecord
 Candidate = tuple[str, datetime, float]
 
 
+class PlanContext(NamedTuple):
+    """Reference data and thresholds shared by all routines in one plan."""
+
+    breakpoints: BreakpointsConfig
+    assumptions: ExposureConfig
+    completeness: float
+    min_improvement: float
+    now: datetime | None = None
+    timezone: str | ZoneInfo | None = None
+
+
 class PlanInputs(NamedTuple):
     """Inputs required to select the best routine time.
 

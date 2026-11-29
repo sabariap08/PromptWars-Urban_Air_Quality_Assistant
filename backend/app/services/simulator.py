@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from app.core.errors import ApiError
-from app.domain.commute import compare_commutes, trip_pm_mean
+from app.domain.commute import CommuteContext, compare_commutes, trip_pm_mean
 from app.domain.exposure import relative_change
 from app.domain.models import ModeResult
 from app.domain.records import HouseholdRecord, RoutineRecord
@@ -22,6 +23,29 @@ LIMITATIONS = [
     "Forecasts are modeled and can be wrong.",
     "Same distance and occupancy assumed for both options.",
 ]
+
+
+@dataclass(frozen=True)
+class SimulationRequest:
+    """Two commute options compared over the same trip distance."""
+
+    option_a: str
+    option_b: str
+    distance_km: float
+    now: datetime | None = None
+
+
+@dataclass(frozen=True)
+class SimulationOutcome:
+    """Resolved mode results and timezone context for one simulator response."""
+
+    household_id: str
+    routine_id: str
+    results: list[ModeResult]
+    first: ModeResult
+    second: ModeResult
+    zone: ZoneInfo
+    defaulted: bool
 
 
 def _routine(household: HouseholdRecord, routine_id: str) -> RoutineRecord:
@@ -59,32 +83,24 @@ async def _trip_pm(
     return pm, zone, defaulted
 
 
-def _result(
-    household_id: str,
-    routine_id: str,
-    results: list[ModeResult],
-    first: ModeResult,
-    second: ModeResult,
-    zone: ZoneInfo,
-    defaulted: bool,
-) -> dict[str, object]:
+def _result(outcome: SimulationOutcome) -> dict[str, object]:
     """Assemble the simulator response with assumptions and differences."""
-    change = relative_change(first.exposure, second.exposure)
+    change = relative_change(outcome.first.exposure, outcome.second.exposure)
     return {
-        "household_id": household_id,
-        "routine_id": routine_id,
-        "modes": [item.model_dump(mode="json") for item in results],
+        "household_id": outcome.household_id,
+        "routine_id": outcome.routine_id,
+        "modes": [item.model_dump(mode="json") for item in outcome.results],
         "difference": {
             "exposure_low_change": change.low,
             "exposure_high_change": change.high,
-            "time_min_change": round(second.time_min - first.time_min, 2),
-            "co2e_low_change_g": round(second.co2e_g.low - first.co2e_g.low, 2),
-            "co2e_high_change_g": round(second.co2e_g.high - first.co2e_g.high, 2),
+            "time_min_change": round(outcome.second.time_min - outcome.first.time_min, 2),
+            "co2e_low_change_g": round(outcome.second.co2e_g.low - outcome.first.co2e_g.low, 2),
+            "co2e_high_change_g": round(outcome.second.co2e_g.high - outcome.first.co2e_g.high, 2),
         },
         "assumptions": [emission_factors()["source"], exposure_assumptions()["label"]],
         "limitations": LIMITATIONS,
-        "timezone": zone.key,
-        "timezone_defaulted": defaulted,
+        "timezone": outcome.zone.key,
+        "timezone_defaulted": outcome.defaulted,
     }
 
 
@@ -97,23 +113,17 @@ class SimulatorService:
         self.air = air
 
     async def simulate(
-        self,
-        household_id: str,
-        routine_id: str,
-        option_a: str,
-        option_b: str,
-        distance_km: float,
-        now: datetime | None = None,
+        self, household_id: str, routine_id: str, request: SimulationRequest
     ) -> dict[str, object]:
         """Compare two modes for a household routine and return ranges with limitations."""
         household, routine = await _household_routine(self.repositories, household_id, routine_id)
-        pm, zone, defaulted = await _trip_pm(self.air, household, routine, now)
+        pm, zone, defaulted = await _trip_pm(self.air, household, routine, request.now)
+        context = CommuteContext(exposure_assumptions(), emission_factors())
         results = compare_commutes(
-            distance_km,
-            [option_a, option_b],
-            pm,
-            exposure_assumptions(),
-            emission_factors(),
+            request.distance_km, [request.option_a, request.option_b], pm, context
         )
         first, second = results
-        return _result(household_id, routine_id, results, first, second, zone, defaulted)
+        outcome = SimulationOutcome(
+            household_id, routine_id, results, first, second, zone, defaulted
+        )
+        return _result(outcome)

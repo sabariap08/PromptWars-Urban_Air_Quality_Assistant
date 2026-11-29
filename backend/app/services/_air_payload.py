@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.core.json_types import JsonObject, JsonValue
-from app.domain.aqi import compute_cpcb_style_aqi
+from app.domain.aqi import AqiOptions, compute_cpcb_style_aqi
 from app.domain.models import AqiResult, HourPoint, ValidationReport
 from app.domain.records import ForecastIdentity, ForecastPayload, ForecastSnapshot
 from app.domain.time_windows import abbreviation, format_local, local_iso
@@ -28,14 +28,8 @@ def compute_payload_aqi(
         CPCB-style AQI result including an outlook when available.
 
     """
-    return compute_cpcb_style_aqi(
-        report.hours,
-        breakpoints(),
-        report.completeness,
-        now=fetched_at,
-        timezone=timezone_name,
-        include_outlook=True,
-    )
+    options = AqiOptions(now=fetched_at, timezone=timezone_name, include_outlook=True)
+    return compute_cpcb_style_aqi(report.hours, breakpoints(), report.completeness, options)
 
 
 @dataclass(frozen=True)

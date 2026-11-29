@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -15,6 +16,7 @@ from app.domain.numeric import clamp
 from app.domain.time_windows import format_clock, resolve_timezone, split_windows
 
 __all__ = [
+    "AqiOptions",
     "AqiOutlook",
     "AqiResult",
     "category_for",
@@ -121,19 +123,29 @@ def _window_and_outlook(
     return window, outlook
 
 
+@dataclass(frozen=True)
+class AqiOptions:
+    """Optional reference time, timezone and outlook settings for AQI computation."""
+
+    now: datetime | None = None
+    timezone: str | None = None
+    include_outlook: bool = False
+
+
 def compute_cpcb_style_aqi(
     hours: Sequence[HourPoint],
     breakpoints: BreakpointsConfig,
     completeness: float = 0.0,
-    now: datetime | None = None,
-    timezone: str | None = None,
-    include_outlook: bool = False,
+    options: AqiOptions | None = None,
 ) -> AqiResult:
     """Compute the worst sub-index; never claim this is a measured official AQI."""
-    zone, _, _ = resolve_timezone(timezone)
-    window, outlook = _window_and_outlook(hours, breakpoints, zone, now, include_outlook)
+    settings = options or AqiOptions()
+    zone, _, _ = resolve_timezone(settings.timezone)
+    window, outlook = _window_and_outlook(
+        hours, breakpoints, zone, settings.now, settings.include_outlook
+    )
     value, category, code, dominant, sub_indices, reasons = _score(window, breakpoints)
-    end_moment = _window_end(window, now, zone)
+    end_moment = _window_end(window, settings.now, zone)
     return AqiResult(
         value=value,
         category=category,

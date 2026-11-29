@@ -48,6 +48,18 @@ def _statement_count(function: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
     return count
 
 
+def _parameter_count(function: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
+    """Count all declared parameters, including variadic parameters."""
+    args = function.args
+    return (
+        len(args.posonlyargs)
+        + len(args.args)
+        + len(args.kwonlyargs)
+        + int(args.vararg is not None)
+        + int(args.kwarg is not None)
+    )
+
+
 def _relative(path: Path) -> str:
     """Return a stable POSIX path relative to the backend root."""
     return path.relative_to(APP.parent).as_posix()
@@ -73,6 +85,23 @@ def test_functions_are_small() -> None:
             statements = _statement_count(function)
             if length > 30 or statements > 25:
                 offenders.append((_relative(path), function.name, length, statements))
+    assert offenders == []
+
+
+def test_plan_flow_uses_four_modules() -> None:
+    """Plan generation must use four cohesive service modules."""
+    modules = sorted(path.name for path in (APP / "services").glob("*plan*.py"))
+    assert modules == ["plan.py", "plan_assembly.py", "plan_bundle.py", "plan_context.py"]
+
+
+def test_functions_take_at_most_five_parameters() -> None:
+    """Every backend function must take at most five declared parameters."""
+    offenders = [
+        (_relative(path), function.name, _parameter_count(function))
+        for path in _python_files()
+        for function in _functions(_parse(path))
+        if _parameter_count(function) > 5
+    ]
     assert offenders == []
 
 

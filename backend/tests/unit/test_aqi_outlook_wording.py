@@ -5,13 +5,14 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from app.domain.aqi import compute_cpcb_style_aqi
+from app.domain.aqi import AqiOptions, compute_cpcb_style_aqi
 from app.domain.models import HourPoint
 from app.services.data_store import breakpoints
 
 BP = breakpoints()
 ZONE = ZoneInfo("Asia/Kolkata")
 REFERENCE = datetime(2026, 11, 28, 18, 0, tzinfo=ZONE).astimezone(UTC)
+OPTIONS = AqiOptions(now=REFERENCE, timezone="Asia/Kolkata", include_outlook=True)
 
 
 def hourly_points(pm25: float) -> list[HourPoint]:
@@ -30,9 +31,7 @@ def hourly_points(pm25: float) -> list[HourPoint]:
 
 
 def test_outlook_names_tomorrow_morning_explicitly() -> None:
-    result = compute_cpcb_style_aqi(
-        hourly_points(20.0), BP, 1.0, now=REFERENCE, timezone="Asia/Kolkata", include_outlook=True
-    )
+    result = compute_cpcb_style_aqi(hourly_points(20.0), BP, 1.0, OPTIONS)
     assert result.outlook is not None
     assert result.outlook.explicit_horizon is not None
     assert result.outlook.explicit_horizon.startswith("tomorrow morning")
@@ -40,9 +39,7 @@ def test_outlook_names_tomorrow_morning_explicitly() -> None:
 
 
 def test_lingering_smog_is_labeled_and_bounded() -> None:
-    result = compute_cpcb_style_aqi(
-        hourly_points(250.0), BP, 1.0, now=REFERENCE, timezone="Asia/Kolkata", include_outlook=True
-    )
+    result = compute_cpcb_style_aqi(hourly_points(250.0), BP, 1.0, OPTIONS)
     assert result.outlook is not None
     assert result.outlook.lingering_hours is not None
     assert result.outlook.lingering_hours >= 3
@@ -51,9 +48,7 @@ def test_lingering_smog_is_labeled_and_bounded() -> None:
 
 
 def test_clean_outlook_has_no_lingering_note() -> None:
-    result = compute_cpcb_style_aqi(
-        hourly_points(20.0), BP, 1.0, now=REFERENCE, timezone="Asia/Kolkata", include_outlook=True
-    )
+    result = compute_cpcb_style_aqi(hourly_points(20.0), BP, 1.0, OPTIONS)
     assert result.outlook is not None
     assert result.outlook.lingering_hours is None
     assert result.outlook.lingering_note is None
