@@ -117,7 +117,7 @@ export interface paths {
          * @description Replace an authenticated household's mutable fields.
          *
          *     Raises:
-         *         ApiError: If authentication fails; RuntimeError if the repository update fails.
+         *         ApiError: If authentication fails or the repository update fails.
          */
         put: operations["replace_household_api_v1_households__household_id__put"];
         post?: never;
@@ -161,10 +161,10 @@ export interface paths {
         put?: never;
         /**
          * Create Plan
-         * @description Create and persist a plan for an authenticated household.
+         * @description Create and persist a plan within the configured time budget.
          *
          *     Raises:
-         *         ApiError: If authentication fails or the LLM rate limit is exceeded.
+         *         ApiError: If authentication fails, the budget expires, or the LLM limit is exceeded.
          */
         post: operations["create_plan_api_v1_households__household_id__plan_post"];
         delete?: never;
@@ -258,7 +258,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description Return up to eight cached location matches for a normalized query.
+         * @description Return up to five cached location matches for a normalized query.
          *
          *     Raises:
          *         ApiError: If the geocoding provider fails in production; demo mode returns no matches.
@@ -1088,6 +1088,10 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -1170,9 +1174,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CommunitySummary"];
                 };
             };
             /** @description Validation Error */

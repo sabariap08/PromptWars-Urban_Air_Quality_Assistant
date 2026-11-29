@@ -74,6 +74,12 @@ The token is stored in `sessionStorage`, not `localStorage`, and is omitted from
 
 Unexpected backend exceptions are converted to a JSON `INTERNAL_ERROR` envelope by an error boundary inside the CORS stack, so cross-origin callers receive CORS, security and request-ID headers with the response. Plan generation has a separate 30-second backend budget and returns `504 PLAN_TIME_BUDGET_EXCEEDED` before the frontend 45-second deadline. Mongo clients use configurable server-selection and connect timeouts to bound startup and repository waits.
 
+## Generated artifacts
+
+- `frontend/scripts/openapi.json` and `frontend/src/types/api.generated.ts` are generated from the FastAPI app. Regenerate with `python frontend/scripts/dump_openapi.py` and `npm --prefix frontend run generate:types`; do not edit them manually.
+- `frontend/src/test/fixtures/air_forecast.json` is generated from a mocked backend forecast response. Regenerate with `cd backend && python scripts/dump_air_fixture.py`.
+- `.gitattributes` marks these files as generated for diffs and language statistics.
+
 ## Failure posture
 
 | Failure | Behavior |

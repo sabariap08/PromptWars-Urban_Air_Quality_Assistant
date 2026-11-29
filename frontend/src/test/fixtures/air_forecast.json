@@ -1,4 +1,5 @@
 {
+  "x-generated": "Regenerate with python -m scripts.dump_air_fixture; do not edit.",
   "location": {
     "lat": 28.6,
     "lon": 77.2,
@@ -14,8 +15,8 @@
   "provenance": "modeled",
   "source": "Open-Meteo Air Quality API (CAMS modeled forecast)",
   "completeness": 1.0,
-  "stale": false,
-  "data_age_minutes": -290.2,
+  "stale": true,
+  "data_age_minutes": 2939.4,
   "demo": false,
   "low_confidence": false,
   "aqi": {
@@ -37,11 +38,14 @@
     "outlook": {
       "window_label": "next 24 h from 16:00 IST to 15:00 IST",
       "horizon_label": "tomorrow morning 06:00 IST to 12:00 IST",
+      "explicit_horizon": "tomorrow morning 06:00 IST to 12:00 IST",
       "value": 249,
       "category": "Poor",
       "category_code": "poor",
       "dominant_pollutant": "pm2_5",
-      "label": "Next 24 h outlook, indicative forecast (modeled)"
+      "label": "Next 24 h outlook, indicative forecast (modeled)",
+      "lingering_hours": 7,
+      "lingering_note": "Winter-smog context: modeled poor-or-worse air persists for up to 7 hours in the next 24 h."
     },
     "pollutants_used": 6,
     "completeness": 1.0,
