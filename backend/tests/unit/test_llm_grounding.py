@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from app.services.llm.contracts import AnalysisBundle, DataNotes, ItemContract
+from app.services.llm.prompts import PROMPT_VERSION
 from app.services.llm.validation import (
     allowed_numbers,
     grounded_text,
@@ -13,7 +14,7 @@ from app.services.llm.validation import (
 )
 
 BUNDLE = AnalysisBundle(
-    prompt_version="2026-11-28-v1",
+    prompt_version=PROMPT_VERSION,
     locale="en",
     data_notes=DataNotes(
         provider="Open-Meteo",

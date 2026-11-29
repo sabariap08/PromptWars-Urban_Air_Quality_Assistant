@@ -6,8 +6,7 @@ from typing import Literal, cast
 
 from app.core.security import sanitize_text
 from app.services.llm.contracts import AnalysisBundle, DataNotes, ItemContract
-
-PROMPT_VERSION = "2026-11-27-v1"
+from app.services.llm.prompts import PROMPT_VERSION
 
 
 def _item(record: dict[str, object]) -> ItemContract:

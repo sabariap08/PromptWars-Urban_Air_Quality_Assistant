@@ -13,10 +13,11 @@ from app.services.assistant import AssistantService
 from app.services.data_store import banned_claims
 from app.services.llm.contracts import AnalysisBundle, DataNotes, ItemContract
 from app.services.llm.narrator import NarrationService
+from app.services.llm.prompts import PROMPT_VERSION
 from app.services.llm.validation import banned, parse_json
 
 BUNDLE = AnalysisBundle(
-    prompt_version="2026-11-27-v1",
+    prompt_version=PROMPT_VERSION,
     locale="en",
     data_notes=DataNotes(
         provider="Open-Meteo",
