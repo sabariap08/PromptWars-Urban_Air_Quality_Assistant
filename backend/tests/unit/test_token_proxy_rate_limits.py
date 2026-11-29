@@ -1,4 +1,4 @@
-"""P2-13: URL-safe household tokens and trusted-proxy-aware rate limiting."""
+"""URL-safe household tokens and trusted-proxy-aware rate limiting."""
 
 from __future__ import annotations
 

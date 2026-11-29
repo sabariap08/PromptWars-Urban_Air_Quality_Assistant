@@ -1,4 +1,4 @@
-"""P2-8: grounded plan wording, distinct keep kind and unique ranked ids."""
+"""Grounded plan wording, distinct keep kind and unique ranked ids."""
 
 from __future__ import annotations
 

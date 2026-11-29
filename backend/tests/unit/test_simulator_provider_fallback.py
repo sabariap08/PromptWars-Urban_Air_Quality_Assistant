@@ -1,4 +1,4 @@
-"""P3: simulator trade-offs and labeled provider-failure behavior."""
+"""Simulator trade-offs and labeled provider-failure behavior."""
 
 from __future__ import annotations
 

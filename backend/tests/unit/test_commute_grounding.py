@@ -1,4 +1,4 @@
-"""P0-3 commute grounding: per-routine modes, trip PM and honest CO2e."""
+"""Commute grounding: per-routine modes, trip PM and honest CO2e."""
 
 from __future__ import annotations
 

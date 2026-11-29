@@ -1,4 +1,4 @@
-"""P2-13: bounded in-memory stores with LRU eviction."""
+"""Bounded in-memory stores with LRU eviction."""
 
 from __future__ import annotations
 
