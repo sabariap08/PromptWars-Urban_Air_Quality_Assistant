@@ -22,6 +22,17 @@ logger = logging.getLogger(__name__)
 WINDOW_SECONDS = 60
 
 
+def client_ip(request: Request, trusted_proxies: Sequence[str]) -> str:
+    """Return the forwarded client address only when the peer proxy is trusted."""
+    peer = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if trusted_proxies and peer in trusted_proxies and forwarded:
+        candidate = forwarded.split(",", 1)[0].strip()
+        if candidate:
+            return candidate
+    return peer
+
+
 class ErrorBoundaryMiddleware(BaseHTTPMiddleware):
     """Return a safe JSON envelope for unexpected errors inside the CORS stack."""
 
@@ -87,13 +98,7 @@ class SlidingWindowLimitMiddleware(BaseHTTPMiddleware):
 
     def client_key(self, request: Request) -> str:
         """Return the forwarded client address only when the peer proxy is trusted."""
-        peer = request.client.host if request.client else "unknown"
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if self.trusted_proxies and peer in self.trusted_proxies and forwarded:
-            candidate = forwarded.split(",", 1)[0].strip()
-            if candidate:
-                return candidate
-        return peer
+        return client_ip(request, self.trusted_proxies)
 
     def _bucket(self, key: str) -> deque[float]:
         bucket = self._hits.get(key)

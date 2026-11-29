@@ -11,6 +11,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
 from app.core.errors import ApiError, envelope
+from app.core.http import client_ip
 
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
 
@@ -19,7 +20,7 @@ async def enforce_llm_limit(request: Request) -> None:
     """Dependency form of the strict limit; keeps route signatures intact for FastAPI."""
     config = request.app.state.config
     limit = parse(f"{config.llm_rate_limit_per_minute}/minute")
-    key = f"llm:{get_remote_address(request)}"
+    key = f"llm:{client_ip(request, config.trusted_proxy_ips)}"
     if not limiter.limiter.hit(limit, key):
         raise ApiError(429, "RATE_LIMITED", "Too many requests; please slow down")
 

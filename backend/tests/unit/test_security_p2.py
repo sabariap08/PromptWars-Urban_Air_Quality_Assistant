@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -14,7 +15,9 @@ from starlette.responses import Response
 
 from app.api.deps import Services
 from app.core.config import Settings
+from app.core.errors import ApiError
 from app.core.http import SlidingWindowLimitMiddleware
+from app.core.rate_limit import enforce_llm_limit
 from app.core.security import hash_token, new_token, verify_token
 from tests.conftest import household_body
 
@@ -90,6 +93,23 @@ async def test_trusted_proxy_uses_forwarded_client_ip() -> None:
     repeat = await middleware.dispatch(make_request("10.0.0.1", "203.0.113.9"), allow)
     other_client = await middleware.dispatch(make_request("10.0.0.1", "203.0.113.10"), allow)
     assert (first.status_code, repeat.status_code, other_client.status_code) == (200, 429, 200)
+
+
+@pytest.mark.asyncio
+async def test_llm_limit_uses_trusted_forwarded_client_ip() -> None:
+    config = Settings(llm_rate_limit_per_minute=1, trusted_proxies="10.0.0.1")
+    app = SimpleNamespace(state=SimpleNamespace(config=config))
+
+    def request_for(forwarded: str) -> Request:
+        request = make_request("10.0.0.1", forwarded)
+        request.scope["app"] = app
+        return request
+
+    await enforce_llm_limit(request_for("203.0.113.9"))
+    with pytest.raises(ApiError) as limited:
+        await enforce_llm_limit(request_for("203.0.113.9"))
+    assert limited.value.code == "RATE_LIMITED"
+    await enforce_llm_limit(request_for("203.0.113.10"))
 
 
 @pytest.mark.asyncio
