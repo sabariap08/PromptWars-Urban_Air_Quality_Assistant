@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -16,10 +15,8 @@ from app.clients.open_meteo import AIR_URL, FORECAST_URL, GEOCODING_URL
 from app.core.config import Settings
 from app.core.rate_limit import limiter
 from app.main import create_app
-from tests.settings_factory import APP_ENV_VARS, make_settings
-
-for _name in APP_ENV_VARS:
-    os.environ.pop(_name, None)
+from tests.env_names import APP_ENV_VARS
+from tests.settings_factory import make_settings
 
 
 @pytest.fixture(autouse=True)
