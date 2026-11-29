@@ -42,7 +42,7 @@ Breathing and microenvironment factors are low/high ranges from `exposure_assump
 
 ## Routine shifting
 
-`planner.py` evaluates every future 30-minute local start inside each routine's declared window.
+The planner modules under `app/domain/planner/` evaluate every future 30-minute local start inside each routine's declared window.
 
 - Each candidate is scored by the mean PM2.5 over the whole activity duration using prefix sums and fractional-hour overlaps, never by a single hourly value.
 - A routine whose usual time has already passed rolls to the next local day; nonexistent DST local times are skipped safely.

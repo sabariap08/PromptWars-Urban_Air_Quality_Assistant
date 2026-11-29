@@ -1,136 +1,107 @@
 # Final audit
 
-Date: 2026-11-28
-Workspace: `D:\Non Academics\Virtual PromptWars\Challenge 6`
+Date: 2026-11-29
 Branch: `main`
-Remote: `origin https://github.com/sabariap08/PromptWars-Urban_Air_Quality_Assistant.git`
+Scope: tracked repository files, local gate, configured live providers, deployed-service evidence already collected, and known gaps.
 
-This audit records commands actually run and their observed results. It does not claim verification that was not possible.
+This document records commands actually run and their observed results. It does not claim verification that was not possible.
 
 ## Delivered scope
 
-- Backend and frontend source are present.
-- Required docs are present: `README.md`, `docs/PLAN.md`, `docs/PROVIDERS.md`, `docs/ARCHITECTURE.md`, `docs/METHODOLOGY.md`, `docs/SECURITY.md`, `docs/TRACEABILITY.md`, `docs/FINAL_AUDIT.md`, `docs/CHANGELOG_AUDIT.md`, `LICENSE`.
-- App exposes 13 distinct `/api/v1` paths:
-  - `/api/v1/air/forecast`
-  - `/api/v1/community/{code}/summary`
-  - `/api/v1/health`
-  - `/api/v1/households`
-  - `/api/v1/households/{household_id}`
-  - `/api/v1/households/{household_id}/ask`
-  - `/api/v1/households/{household_id}/plan`
-  - `/api/v1/households/{household_id}/pledges`
-  - `/api/v1/households/{household_id}/simulate`
-  - `/api/v1/indoor/audit`
-  - `/api/v1/locations/search`
-  - `/api/v1/profile/parse`
-  - `/api/v1/status`
-- Tracked repository size after staging all intended changes: `267` tracked files, within the 5 MB total and 500 KB per-file limits; exact byte counts are in the captured gate log. Caches, `node_modules`, `dist`, virtualenvs and `.env` files are not tracked.
+- Backend and frontend source are present and wired together through the generated API contract.
+- Documentation is limited to active, non-stale material: `README.md`, `docs/PROVIDERS.md`, `docs/ARCHITECTURE.md`, `docs/METHODOLOGY.md`, `docs/SECURITY.md`, `docs/ACCESSIBILITY.md`, `docs/TRACEABILITY.md`, `docs/FINAL_AUDIT.md`, `docs/samples/plan_ai_example.json` and `LICENSE`.
+- The API exposes 13 distinct `/api/v1` paths: `air/forecast`, `community/{code}/summary`, `health`, `households`, `households/{household_id}`, `households/{household_id}/ask`, `households/{household_id}/plan`, `households/{household_id}/pledges`, `households/{household_id}/simulate`, `indoor/audit`, `locations/search`, `profile/parse` and `status`.
+- Generated artifacts are marked in `.gitattributes` and documented in `docs/ARCHITECTURE.md`. `frontend/scripts/openapi.json`, `frontend/src/types/api.generated.ts` and `frontend/src/test/fixtures/air_forecast.json` are regenerated, not hand-edited.
+- The household bearer token is held in frontend module memory; a full page reload intentionally starts a new session.
 
 ## Full repository gate
 
-Executed from the project root with the prepared Python 3.12.10 venv at `C:\Users\sabar\opencode-workspace\challenge6-audit-venv`:
+The gate was run from the repository root with the prepared Python 3.12.10 virtual environment:
 
 ```powershell
+$env:PYTHONWARNINGS = 'ignore'
 python scripts/gate.py
 ```
 
-All 21 steps passed and the run ended with `PASS: full repository gate`. Complete output was captured outside the repository at `C:\Users\sabar\opencode-workspace\challenge6-final-gate\gate-final.log`.
+All 22 steps passed with `PASS: full repository gate`. The complete output is preserved outside the repository at `opencode-workspace/quality-review/gate-after-fixture-fix.log`.
 
-| Step | Command | Result |
+| Step | Check | Result |
 | --- | --- | --- |
-| 1 | `python scripts/check_repo_size.py` | PASS — `267 tracked files; within both size limits` |
-| 2 | `python -m ruff check .` | PASS — `All checks passed!` |
-| 3 | `python -m ruff format --check .` | PASS — `143 files already formatted` |
-| 4 | `python -m mypy app` | PASS — `Success: no issues found in 101 source files` |
-| 5 | `python -m pytest -q tests/architecture` | PASS — `5 passed` |
-| 6 | `python -m vulture app tests scripts/vulture_whitelist.py` | PASS — no findings |
-| 7 | `python -m scripts.audit_quality` | PASS — modules ≤200 lines, functions ≤30 lines, `Any` ≤5, public docstrings complete |
-| 8 | `python -m scripts.audit_statements` | PASS — all functions have at most 25 statements |
-| 9 | `python -m radon cc -n C app` | PASS — no complexity findings at or above `C` |
-| 10 | `python -m pylint --disable=all --enable=duplicate-code app` | PASS — `10.00/10` |
-| 11 | `python -m pytest -q --cov=app --cov-report=term --cov-fail-under=96` | PASS — 168 collected tests completed; `TOTAL 3223 124 96%`; `Required test coverage of 96% reached. Total coverage: 96.15%` |
-| 12 | `python -m scripts.smoke_flow` | PASS — every exercised endpoint returned HTTP 200/201; `narration_mode: ai`; `ask.mode: ai` |
-| 13 | `python -m pip_audit -r requirements.lock.txt --disable-pip --no-deps --progress-spinner off --timeout 60` | PASS — `No known vulnerabilities found`; tool emitted advisory warnings about `--no-deps` and pinned hashes |
-| 14 | `python scripts/check_frontend_size.py` | PASS — components ≤120 lines, modules ≤150 lines |
-| 15 | `npm run format:check` | PASS — `All matched files use Prettier code style!` |
-| 16 | `npm run lint` | PASS — ESLint clean with `--max-warnings 0` |
-| 17 | `npm run typecheck` | PASS — `tsc --noEmit` |
-| 18 | `npm run test:coverage` | PASS — `8` test files, `27` tests; `70.13% Stmts`, `63.25% Branch`, `68.3% Funcs`, `70.91% Lines` |
-| 19 | `npm audit --audit-level=high` | PASS — `found 0 vulnerabilities` |
-| 20 | `npm run build` | PASS — Vite `6.4.6`, `91` modules transformed, built in `1.44s` |
-| 21 | `python scripts/scan_secrets.py` | PASS — `scanned 263 tracked text files; no secret patterns found` |
+| 1 | Repository size | PASS — 275 tracked files, 1,069,937 bytes, within both limits |
+| 2 | Backend Ruff check | PASS |
+| 3 | Backend Ruff format | PASS — 145 files already formatted |
+| 4 | Backend Bandit | PASS |
+| 5 | Backend mypy | PASS — 102 source files |
+| 6 | Backend architecture tests | PASS |
+| 7 | Backend Vulture | PASS |
+| 8 | Backend quality audit | PASS — modules ≤200 lines, functions ≤30 lines, `Any` ≤5, public docstrings complete |
+| 9 | Backend statement audit | PASS — functions ≤25 statements |
+| 10 | Backend Radon complexity | PASS |
+| 11 | Backend duplicate-code | PASS |
+| 12 | Backend coverage | PASS — 96.49%, above the 96% floor |
+| 13 | Backend smoke flow | PASS — `narration_mode: ai`, `ask.mode: ai` |
+| 14 | Backend dependency audit | PASS — no known vulnerabilities |
+| 15 | Frontend size audit | PASS |
+| 16 | Frontend format | PASS |
+| 17 | Frontend lint with security plugin | PASS |
+| 18 | Frontend typecheck | PASS |
+| 19 | Frontend coverage | PASS — 12 files, 42 tests, 77.74% statements, 66.75% branches, 71.88% functions, 78.43% lines |
+| 20 | Frontend dependency audit | PASS — 0 vulnerabilities |
+| 21 | Frontend build | PASS — 92 modules transformed, built in 1.36s |
+| 22 | Secret scan | PASS — 271 tracked text files, no secret patterns found |
 
-The gate is the single local enforcement entry point. `make gate` and `make audit` call the same script where `make` is available; a separate pre-commit config was not added. `make` is not installed in this environment, so the raw `python scripts/gate.py` command was used locally.
-
-The full gate emitted a non-failing `StarletteDeprecationWarning`: using `httpx` with `starlette.testclient` is deprecated and `httpx2` is recommended. It did not affect any check result.
+`make gate` and `make audit` call the same script where `make` is available. The gate is the single local enforcement entry point; no pre-commit configuration was added. A non-failing Starlette `httpx` test-client deprecation warning was suppressed in the captured run and did not affect results.
 
 ## Backend verification details
 
-Executed from `backend` with the same venv:
-
-| Command | Result |
-| --- | --- |
-| `python -m pytest --collect-only -q` | `168` tests collected across 32 files |
-| `python -m pytest -q` | PASS — all 168 tests completed with no failures |
-| `python -m pytest -q --cov=app --cov-report=term --cov-fail-under=96` | PASS — `96.15%` total coverage |
-
-`tests/integration/test_mongo.py` uses the configured ignored `backend/.env` and a short-lived database on the existing Atlas cluster; unit/API tests remain in-memory via the `config` fixture.
-
-Final smoke flow observed:
-
-- `health`, `status`, `locations`, `get_household`, `forecast`, `simulate`, `indoor`, `ask`, `pledge` and `community`: HTTP 200; `create_household`: HTTP 201.
-- `status` keys: `ai`, `air_provider`, `app_env`, `database`, `demo_mode`, `last_forecast_age_minutes`.
-- `forecast` included `now_label`, `timezone`, `timezone_abbreviation`, `timezone_defaulted`, provenance, confidence and hourly fields.
-- `plan` had `aqi_window: last 24 h to 15:00 IST`, `10` recommendations, kinds `community`, `commute`, `indoor`, `keep`, `window`, and `narration_mode: ai`.
-- `ask` used `mode: ai`; `pledge.recorded` was `true`.
-- Open-Meteo requests in the smoke script were mocked; the configured Groq credentials were used for AI narration and follow-up answers. No secret was printed.
+- `pytest` under the gate covers unit, API, architecture and integration-style tests against in-memory repositories.
+- The API smoke flow exercises health, status, locations, household create/read, forecast, plan, simulate, indoor audit, ask, pledge and community summary with mocked Open-Meteo responses.
+- Generated request/response types are checked against the frontend fixture by `backend/tests/api/test_frontend_contract.py`.
+- Mongo repository behavior includes deterministic duplicate-key coverage in `backend/tests/unit/test_mongo_pledges.py`; long-lived TTL expiry is not waited out.
+- The Groq wrapper catches only SDK and timeout failures, emits allowlisted reason codes, and does not wrap programming errors.
+- Profile vocabulary and limits are centralized in `backend/app/domain/_profile_values.py`; the API schema facade exposes contracts only.
 
 ## Frontend verification details
 
-Executed from `frontend`:
-
-- Vitest `5.1.2` passed `8` test files and `27` tests with v8 coverage thresholds enforced.
-- Coverage totals: statements `404/576` (`70.13%`), branches `229/362` (`63.25%`), functions `153/224` (`68.3%`), lines `373/526` (`70.91%`).
-- Production build transformed `91` modules and produced:
-
-```text
-dist/index.html                 0.51 kB │ gzip:  0.32 kB
-dist/assets/index-kLc9H9sa.css   4.70 kB │ gzip:  1.69 kB
-dist/assets/index-DYPmfCLB.js  187.50 kB │ gzip: 58.98 kB
-```
-
-- `npm audit --audit-level=high` found no vulnerabilities.
+- Vitest passed 12 test files and 42 tests with v8 coverage thresholds enforced.
+- Session state is in memory only; failed household loads are retryable; typed onboarding validation errors are focused after submit.
+- Hidden panels remain mounted so tab changes do not refetch.
+- Accessibility tests cover skip link, tab semantics, keyboard navigation, labeled fields, error focus and axe scans with `color-contrast` disabled. Manual browser checks remain listed as unverified.
+- Production build output includes `index.html`, a 4.70 kB CSS asset and a 189.00 kB JavaScript asset (59.53 kB gzip).
 
 ## Repository hygiene
 
-- A local ignored `backend/.env` holds the user-provided MongoDB Atlas URI, Groq credentials/model and local configuration; it is ignored by Git and was never printed or committed.
-- `scripts/scan_secrets.py` scanned `263` tracked text files for common provider secret patterns and found none.
-- No credentials, tokens, bearer tokens or raw Mongo URIs were copied into source, docs or the sanitized AI sample.
-- The remote is configured, but final push status was not verified in this audit.
-- `make` is not installed locally; the full gate was run directly.
+- A local ignored `backend/.env` supplied demo-mode configuration and provider credentials where needed. No secret value, bearer token, raw Mongo URI or provider response with credentials was printed, copied into source, or committed.
+- `scripts/scan_secrets.py`, Bandit, pip-audit, ESLint security rules and npm audit are part of the gate.
+- CI installs from `backend/requirements.lock.txt`, runs the same checks, and starts a MongoDB 7 service for the smoke test.
+- Dependabot covers pip, npm and GitHub Actions dependencies.
+- `docs/CHANGELOG_AUDIT.md`, `docs/PLAN.md` and `docs/INCIDENT_SAVE_HOUSEHOLD.md` were removed after their durable conclusions were folded into this audit and the active docs.
 
 ## Provider verification status
 
-Verified live:
+Verified live earlier and consistent with the current implementation:
 
-- Open-Meteo Air Quality, Forecast and Geocoding APIs: HTTP 200 on 2026-11-27; exact URLs and limitations are in `docs/PROVIDERS.md`.
-- MongoDB Atlas: connection, index creation and the repository integration smoke passed on 2026-11-27; final gate backend checks passed again on 2026-11-28.
-- Groq: `/v1/models` returned `200`, `qwen/qwen3.8-27b` was present, direct chat succeeded, and the app produced `narration_mode: "ai"` and `ask.mode: "ai"` on 2026-11-28. The full gate smoke flow reproduced AI narration and AI answers.
-- CPCB AQI methodology was reviewed against official documents; modeled output is labeled `CPCB-style AQI, indicative (modeled)`.
+- Open-Meteo Air Quality, Forecast and Geocoding APIs returned HTTP 200 on 2026-11-27; source URLs and limitations are in `docs/PROVIDERS.md`.
+- MongoDB Atlas connection and index creation passed on 2026-11-27 using ignored local configuration; deterministic duplicate-key behavior is covered by tests.
+- Groq `/v1/models` returned 200, `qwen/qwen3.8-27b` was present, and direct chat plus app narration and follow-up answers succeeded on 2026-11-28; the latest gate smoke again produced AI narration and AI answers without printing secrets.
+- CPCB-style AQI was reviewed against official documents and is always labeled indicative and modeled.
 
 Not verified:
 
-- OpenAQ: `OPENAQ_API_KEY` was unset; the optional integration remains disabled.
-- `COMMUNITY_HMAC_SECRET` was unset in demo configuration; production mode requires all secrets listed in `.env.example`.
-- Long-lived TTL expiry was not waited out; TTL fields and repository behavior are covered with tests and short-lived databases.
-- Manual browser end-to-end session was not run; frontend behavior is covered by Vitest, axe checks, contract fixtures, smoke flow and production build.
-- GitHub-hosted CI was configured but its remote run was not observed in this audit.
-- The deployed frontend URL response was not fetched in this audit.
+- OpenAQ: optional and disabled; no key was available.
+- Long-lived TTL expiry was not waited out.
+- Production deployment with all production secrets and an explicit `ALLOWED_ORIGINS` value was not performed after the latest changes.
+- GitHub-hosted CI results were not observed from the remote.
+- Manual browser and screen-reader sessions were not run.
+- The exact exception behind the previously observed deployed 500 responses was not available because Render logs could not be read locally.
+
+## Deployed-service incident conclusions
+
+The reported `Save Household and Build Plan` failure was traced to deployed 500 responses being unreadable across origins because generic error responses lacked CORS, security and request-ID headers, plus a cold-start timeout hazard. The fixes are present and covered locally: catch-all JSON errors inside the CORS stack, safe snapshot freshness parsing, a 30-second plan budget below the 45-second frontend deadline, explicit production origins, extended non-production preview origins, and typed frontend timeout errors. Local proxied health, status, save, load, forecast and plan requests succeeded; deployed health cold start took 33.28 seconds and deployed plan/forecast returned `INTERNAL_ERROR`. The deployed build was stale or differently configured at that time; the exact commit and remote stack trace remain `NOT VERIFIED`.
 
 ## Requirements outcome
 
-- R1-R9 are mapped to code, UI and tests in `docs/TRACEABILITY.md`.
-- Audit improvement items are mapped to fixes and evidence in `docs/CHANGELOG_AUDIT.md`.
+- R1-R9 are mapped to implementation, UI and tests in `docs/TRACEABILITY.md`.
 - Safety invariants are covered by implementation and tests: no map, no AQI-only dashboard, no invented readings, no medical diagnosis, no generated-number changes, evidence on every recommendation, future-only scheduling, honest commute baselines and thresholded community aggregates.
-- Local verification is complete and green through the full repository gate. Deployment URLs and required production environment variables are documented in `README.md`.
+- Local verification is green through the full 22-step gate.
+- Browser, clean-clone, screen-reader, production-deployment and remote-CI verification remain explicitly not verified rather than implied.

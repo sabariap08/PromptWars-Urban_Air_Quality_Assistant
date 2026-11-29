@@ -61,7 +61,7 @@ Python owns every number, ranking, threshold, timezone decision and safety check
 | --- | --- |
 | API client and error type | `frontend/src/api/client.ts` |
 | Shared types | `frontend/src/types/api.ts` |
-| Session storage | `frontend/src/hooks/useSession.ts` |
+| In-memory session | `frontend/src/hooks/useSession.ts` |
 | Onboarding | `frontend/src/features/onboarding/OnboardingForm.tsx`, `LocationField.tsx`, `MemberEditor.tsx`, `RoutineEditor.tsx`, `HousingFields.tsx`, `useHouseholdDraft.ts`, `validation/validateHouseholdDraft.ts` |
 | Plan, hourly chart/table and evidence cards | `frontend/src/features/plan/PlanView.tsx` (top six inline, remainder grouped by kind) |
 | Simulator | `frontend/src/features/simulate/SimulatorView.tsx` |
@@ -70,7 +70,7 @@ Python owns every number, ranking, threshold, timezone decision and safety check
 | Assistant | `frontend/src/features/assistant/AssistantView.tsx` |
 | Section orchestration | `frontend/src/App.tsx` |
 
-The token is stored in `sessionStorage`, not `localStorage`, and is omitted from household read responses. Panels stay mounted and are hidden rather than unmounted, so tab changes do not refetch data. The typed client prefers `VITE_API_BASE_URL`, falls back to `VITE_API_URL`, aborts requests after 45 seconds, and maps them to `REQUEST_TIMEOUT`.
+The token is held in module memory, not `sessionStorage` or `localStorage`, and is omitted from household read responses; a full page reload intentionally starts a new session. Panels stay mounted and are hidden rather than unmounted, so tab changes do not refetch data. The typed client prefers `VITE_API_BASE_URL`, falls back to `VITE_API_URL`, aborts requests after 45 seconds, and maps them to `REQUEST_TIMEOUT`.
 
 Unexpected backend exceptions are converted to a JSON `INTERNAL_ERROR` envelope by an error boundary inside the CORS stack, so cross-origin callers receive CORS, security and request-ID headers with the response. Plan generation has a separate 30-second backend budget and returns `504 PLAN_TIME_BUDGET_EXCEEDED` before the frontend 45-second deadline. Mongo clients use configurable server-selection and connect timeouts to bound startup and repository waits.
 

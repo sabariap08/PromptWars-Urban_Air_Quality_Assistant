@@ -100,14 +100,13 @@ make frontend-build                       # cd frontend; npm run build
 
 ## Documentation
 
-- `docs/PLAN.md` — phase plan and scope protection.
 - `docs/PROVIDERS.md` — provider verification, source URLs and limitations.
-- `docs/ARCHITECTURE.md` — layers, request flow and boundaries.
+- `docs/ARCHITECTURE.md` — layers, request flow, boundaries and generated artifacts.
 - `docs/METHODOLOGY.md` — formulas, assumptions and caveats.
-- `docs/SECURITY.md` — secrets, auth, privacy and rate limits.
+- `docs/SECURITY.md` — secrets, auth, privacy, rate limits and scanners.
+- `docs/ACCESSIBILITY.md` — accessibility checklist, automated checks and residual risks.
 - `docs/TRACEABILITY.md` — R1-R9 coverage map.
 - `docs/FINAL_AUDIT.md` — command evidence and honest verification status.
-- `docs/CHANGELOG_AUDIT.md` — audit item fixes, failing-first evidence and verification status.
 
 ## Requirement map
 
@@ -115,8 +114,8 @@ make frontend-build                       # cd frontend; npm run build
 | --- | --- | --- | --- | --- |
 | R1 | Location and air forecast with provenance, age, timezone and confidence | `app/clients/open_meteo.py`, `app/domain/time_windows.py`, `app/domain/validation.py`, `app/services/air_quality.py`, `app/api/air.py`, `app/api/locations.py` | Onboarding, status banner, forecast chart/table | `tests/unit/test_time_windows_p0.py`, `tests/unit/test_validation.py`, `tests/api/test_timezone_p0.py`, `tests/api/test_frontend_contract.py`, `docs/PROVIDERS.md` |
 | R2 | CPCB-style indicative AQI with sub-indices, current-hour window and outlook | `app/domain/aqi.py`, `app/data/cpcb_breakpoints.json`, `app/services/plan.py` | Context metrics | `tests/unit/test_aqi.py`, `tests/unit/test_aqi_outlook_p3.py`, `tests/unit/test_time_windows_p0.py`, `docs/METHODOLOGY.md` |
-| R3 | Household profile, members, routines, timezone and indoor source inputs, plus deterministic profile parsing | `app/schemas/api/profile.py`, `app/api/profile.py`, `app/domain/profile.py`, `app/api/households.py`, `app/repositories/*` | Onboarding, profile parser API wrapper, session storage | `tests/api/test_profile_parse_p3.py`, `tests/api/test_timezone_p0.py`, `tests/api/test_api.py`, frontend onboarding tests |
-| R4 | Whole-duration future-only routine shifting with ±30-minute candidates and guard rails | `app/domain/planner.py`, `app/domain/exposure.py`, `app/domain/time_windows.py` | Ranked cards | `tests/unit/test_planner.py`, `tests/unit/test_decisions.py`, `tests/unit/test_time_windows_p0.py`, `tests/api/test_api.py` |
+| R3 | Household profile, members, routines, timezone and indoor source inputs, plus deterministic profile parsing | `app/schemas/api/profile.py`, `app/api/profile.py`, `app/domain/profile.py`, `app/api/households.py`, `app/repositories/*` | Onboarding, profile parser API wrapper, in-memory session | `tests/api/test_profile_parse_p3.py`, `tests/api/test_timezone_p0.py`, `tests/api/test_api.py`, frontend onboarding tests |
+| R4 | Whole-duration future-only routine shifting with ±30-minute candidates and guard rails | `app/domain/planner/`, `app/domain/exposure.py`, `app/domain/time_windows.py` | Ranked cards | `tests/unit/test_planner.py`, `tests/unit/test_decisions.py`, `tests/unit/test_time_windows_p0.py`, `tests/api/test_api.py` |
 | R5 | Personalized commute/exercise trade-offs and simulator | `app/domain/commute.py`, `app/data/emission_factors.json`, `app/api/plan.py` | Simulator | `tests/unit/test_exposure_emissions.py`, `tests/unit/test_commute_p0.py`, `tests/api/test_timezone_p0.py` |
 | R6 | Indoor audit, category-ordered fixes and labeled future ventilation heuristic | `app/domain/indoor.py`, `app/data/indoor_rules.json`, `app/api/indoor.py` | Indoor view and ventilation timing | `tests/unit/test_decisions.py`, `tests/unit/test_indoor_rank_p1.py`, `tests/api/test_api.py` |
 | R7 | Evidence-bearing recommendations, honest wording and impact ledger | `app/domain/recommendations.py`, `app/domain/impact.py`, `app/services/plan.py` | Top-six cards, grouped remainder, evidence details, impact ledger | `tests/unit/test_recommendation_wording_p2.py`, `tests/api/test_api.py`, `PlanView.test.tsx`, `PlanView.contract.test.tsx` |
@@ -133,4 +132,4 @@ Production mode requires all secrets listed in `.env.example`, `APP_ENV=producti
 
 ## Troubleshooting
 
-If `Save Household and Build Plan` reports that the service is unreachable, check `GET /api/v1/health` and `GET /api/v1/status`, then inspect the browser response code and `x-request-id`. A structured `504 PLAN_TIME_BUDGET_EXCEEDED` means plan generation exceeded the 30-second backend budget; a `500 INTERNAL_ERROR` now retains CORS, security and request-ID headers so the browser can display the real code. Cold starts can take longer than 30 seconds; the frontend deadline is 45 seconds. Full evidence is in `docs/INCIDENT_SAVE_HOUSEHOLD.md`.
+If `Save Household and Build Plan` reports that the service is unreachable, check `GET /api/v1/health` and `GET /api/v1/status`, then inspect the browser response code and `x-request-id`. A structured `504 PLAN_TIME_BUDGET_EXCEEDED` means plan generation exceeded the 30-second backend budget; a `500 INTERNAL_ERROR` now retains CORS, security and request-ID headers so the browser can display the real code. Cold starts can take longer than 30 seconds; the frontend deadline is 45 seconds. Verification and residual deployment gaps are recorded in `docs/FINAL_AUDIT.md`.

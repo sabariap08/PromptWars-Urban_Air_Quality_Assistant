@@ -15,7 +15,7 @@
 - The raw token appears once in the creation response. Only its SHA-256 hash is stored.
 - Reads, plan generation, simulation, pledges and assistant calls require the bearer token.
 - Responses never include `token_hash`, and read responses omit the raw token.
-- The frontend stores the token in `sessionStorage`, not `localStorage`. Closing the session discards it.
+- The frontend keeps the token in module memory, not `sessionStorage` or `localStorage`. Closing or reloading the tab discards it.
 
 ## Input validation
 
@@ -42,6 +42,12 @@
 - Errors use a uniform envelope and never include stack traces, secrets or raw provider credentials. Unexpected exceptions are converted inside the CORS stack so browser clients can read the safe envelope. Groq failures are reduced to safe reason codes such as `LLM_TIMEOUT`, `LLM_CONNECTION_ERROR` or `LLM_429`.
 - Request IDs are attached to responses and logs; tokens are not logged.
 
+## Automated checks
+
+- `scripts/gate.py` runs `bandit` for backend source and `scripts/scan_secrets.py` over tracked text files.
+- `eslint-plugin-security` is enforced by `npm run lint`; `npm audit --audit-level=high` and `python -m pip_audit -r requirements.lock.txt` are part of the full gate.
+- Dependabot checks pip, npm and GitHub Actions dependencies weekly.
+
 ## Data handling
 
 - Repositories use MongoDB when `MONGODB_URI` is configured; otherwise they use in-memory repositories and data disappears on restart. The local `backend/.env` is ignored and untracked.
@@ -53,5 +59,5 @@
 - Groq was live-verified with ignored local credentials in `backend/.env` on 2026-11-28; no key, token or raw model response is committed or logged. MongoDB Atlas connectivity and indexes were verified with the same ignored file; credentials are not committed or logged.
 - Rate-limit counters are process-local in this prototype; a multi-instance deployment needs shared storage.
 - Trusted proxy IPs must be configured correctly; an untrusted client cannot spoof `X-Forwarded-For`, but a misconfigured deployment can.
-- Session storage protects against long-lived browser persistence but not against a compromised active tab.
+- Holding the token only in memory avoids browser persistence but not compromise of an active tab, and a full reload requires creating or loading a household again.
 - The application does not implement full account recovery; losing the one-time token means creating a new household.
