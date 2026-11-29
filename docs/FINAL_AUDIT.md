@@ -54,7 +54,7 @@ All 22 steps passed with `PASS: full repository gate`. The complete output is pr
 
 ## Clean-clone verification
 
-- A clean clone at commit `587d481` was created under `opencode-workspace/challenge6-clean-clone-final`; backend packages came from `backend/requirements.lock.txt` and frontend packages from `npm ci`.
+- A clean clone of `main` was created under `opencode-workspace/challenge6-clean-clone-final`; it was fast-forwarded after each later commit, and backend packages came from `backend/requirements.lock.txt` while frontend packages came from `npm ci`.
 - The only local environment file added to the clone set `APP_ENV=demo`; no provider secrets or Mongo URI were copied into the clone.
 - The full 22-step gate passed with exit code 0 and backend coverage 96.76%; output is preserved at `opencode-workspace/quality-review/gate-clean-clone-final-verified.log`.
 
