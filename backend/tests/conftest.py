@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -15,10 +16,16 @@ from app.clients.open_meteo import AIR_URL, FORECAST_URL, GEOCODING_URL
 from app.core.config import Settings
 from app.core.rate_limit import limiter
 from app.main import create_app
+from tests.settings_factory import APP_ENV_VARS, make_settings
+
+for _name in APP_ENV_VARS:
+    os.environ.pop(_name, None)
 
 
 @pytest.fixture(autouse=True)
-def reset_limits() -> None:
+def reset_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in APP_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
     limiter.reset()
 
 
@@ -54,8 +61,7 @@ def weather_payload(hours: int = 72) -> dict[str, Any]:
 
 @pytest.fixture
 def config() -> Settings:
-    return Settings(
-        app_env="demo",
+    return make_settings(
         mongodb_uri=None,
         groq_api_key=None,
         groq_model=None,

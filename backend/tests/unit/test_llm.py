@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 
-from app.core.config import Settings
 from app.repositories.in_memory import MemoryNarrations
 from app.services.assistant import AssistantService
 from app.services.data_store import banned_claims
@@ -15,6 +14,7 @@ from app.services.llm.contracts import AnalysisBundle, DataNotes, ItemContract
 from app.services.llm.narrator import NarrationService
 from app.services.llm.prompts import PROMPT_VERSION
 from app.services.llm.validation import banned, parse_json
+from tests.settings_factory import make_settings
 
 BUNDLE = AnalysisBundle(
     prompt_version=PROMPT_VERSION,
@@ -73,7 +73,7 @@ class FakeClient:
 
 
 def service(client: FakeClient) -> NarrationService:
-    return NarrationService(MemoryNarrations(), Settings(app_env="demo"), client)
+    return NarrationService(MemoryNarrations(), make_settings(app_env="demo"), client)
 
 
 @pytest.mark.asyncio
@@ -118,7 +118,7 @@ async def test_cache_hit_avoids_second_model_call() -> None:
 
 @pytest.mark.asyncio
 async def test_no_client_uses_deterministic_fallback() -> None:
-    narrator = NarrationService(MemoryNarrations(), Settings(app_env="demo"), None)
+    narrator = NarrationService(MemoryNarrations(), make_settings(app_env="demo"), None)
     _, mode, reason = await narrator.narrate(BUNDLE)
     assert (mode, reason) == ("fallback", "NO_AI")
 
@@ -126,7 +126,7 @@ async def test_no_client_uses_deterministic_fallback() -> None:
 @pytest.mark.asyncio
 async def test_medical_question_is_refused_without_model_call() -> None:
     client = FakeClient()
-    output, mode = await AssistantService(Settings(app_env="demo"), client).ask(
+    output, mode = await AssistantService(make_settings(app_env="demo"), client).ask(
         "Do I have asthma?", BUNDLE
     )
     assert mode == "refusal"
@@ -139,14 +139,14 @@ async def test_ask_validates_evidence_ids() -> None:
     valid = json.dumps(
         {"answer": "Use 07:00.", "evidence_ids": ["shift-r1"], "needs_clarification": False}
     )
-    output, mode = await AssistantService(Settings(app_env="demo"), FakeClient(valid)).ask(
+    output, mode = await AssistantService(make_settings(app_env="demo"), FakeClient(valid)).ask(
         "What should I do?", BUNDLE
     )
     assert mode == "ai" and output.evidence_ids == ["shift-r1"]
     invalid = json.dumps(
         {"answer": "Use 07:00.", "evidence_ids": ["fake"], "needs_clarification": False}
     )
-    output, mode = await AssistantService(Settings(app_env="demo"), FakeClient(invalid)).ask(
+    output, mode = await AssistantService(make_settings(app_env="demo"), FakeClient(invalid)).ask(
         "What should I do?", BUNDLE
     )
     assert mode == "fallback"

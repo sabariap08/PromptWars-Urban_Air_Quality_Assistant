@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import Settings
 from app.core.rate_limit import limiter
 from app.main import create_app
 from tests.conftest import household_body
+from tests.settings_factory import make_settings
 
 
 def create_household(client: TestClient, **overrides: Any) -> dict[str, Any]:
@@ -39,7 +39,7 @@ def test_root_redirects_to_api_docs(client: TestClient) -> None:
 
 
 def test_production_does_not_expose_interactive_docs() -> None:
-    config = Settings(
+    config = make_settings(
         app_env="production",
         allowed_origins="https://app.example",
         groq_api_key=secrets.token_urlsafe(24),

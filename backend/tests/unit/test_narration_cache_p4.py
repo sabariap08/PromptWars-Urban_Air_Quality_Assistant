@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from app.core.config import Settings
 from app.repositories.in_memory import MemoryNarrations
 from app.repositories.mongo.narrations import MongoNarrations
 from app.services.llm.narrator import NarrationService
+from tests.settings_factory import make_settings
 
 OUTPUT = {
     "summary": "Delhi AQI is severe; shift the commute.",
@@ -31,7 +31,7 @@ class FakeCollection:
 
 @pytest.mark.asyncio
 async def test_legacy_double_wrapped_cache_is_read() -> None:
-    service = NarrationService(MemoryNarrations(), Settings(app_env="demo"))
+    service = NarrationService(MemoryNarrations(), make_settings(app_env="demo"))
     cached = {"output": {"output": OUTPUT, "mode": "ai", "reason_code": None}}
     output, mode, reason = await service._cached(cached)
     assert output.summary == OUTPUT["summary"]

@@ -1,20 +1,21 @@
-"""MongoDB smoke test; runs only when MONGODB_URI is configured."""
+"""MongoDB smoke test; opt in with RUN_MONGO_INTEGRATION=1."""
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
-from app.core.config import settings
 from app.repositories.mongo import MongoRepositories
 
-URI = settings.mongodb_uri
+RUN_MONGO_INTEGRATION = os.getenv("RUN_MONGO_INTEGRATION") == "1"
+URI = os.getenv("MONGODB_URI") if RUN_MONGO_INTEGRATION else None
 pytestmark = pytest.mark.skipif(
     not URI,
-    reason="MONGODB_URI is unset; set it to a disposable MongoDB instance to run this smoke test",
+    reason="set RUN_MONGO_INTEGRATION=1 and MONGODB_URI to run this smoke test",
 )
 
 

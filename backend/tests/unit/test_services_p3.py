@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,11 +12,11 @@ import respx
 
 from app.api.deps import Services, _build_repositories
 from app.clients.open_meteo import AIR_URL, FORECAST_URL
-from app.core.config import Settings
 from app.core.errors import ApiError
 from app.repositories.in_memory import MemoryRepositories
 from app.services.air_quality import SAMPLE_SOURCE, AirQualityService
 from tests.conftest import household_body
+from tests.settings_factory import make_settings
 
 HOUSEHOLD_ID = "h1"
 NOW = datetime(2026, 11, 27, 9, tzinfo=UTC)
@@ -66,7 +67,7 @@ async def test_simulator_rejects_unknown_household_and_routine(services: Service
 
 @pytest.mark.asyncio
 async def test_demo_provider_failure_uses_labeled_sample_and_caches_it() -> None:
-    config = Settings(app_env="demo")
+    config = make_settings(app_env="demo")
     async with httpx.AsyncClient() as client:
         service = AirQualityService(MemoryRepositories(), config, client)
         with respx.mock(assert_all_called=False) as router:
@@ -88,7 +89,14 @@ async def test_demo_provider_failure_uses_labeled_sample_and_caches_it() -> None
 
 @pytest.mark.asyncio
 async def test_production_provider_failure_raises_safe_error() -> None:
-    config = Settings(app_env="demo").model_copy(update={"app_env": "production"})
+    config = make_settings(
+        app_env="production",
+        allowed_origins="https://app.example",
+        groq_api_key=secrets.token_urlsafe(24),
+        groq_model="llama-3.1-8b-instant",
+        mongodb_uri="mongodb://localhost:27017",
+        community_hmac_secret=secrets.token_urlsafe(16),
+    )
     async with httpx.AsyncClient() as client:
         service = AirQualityService(MemoryRepositories(), config, client)
         with respx.mock(assert_all_called=False) as router:
@@ -103,7 +111,7 @@ async def test_production_provider_failure_raises_safe_error() -> None:
 
 
 def test_mongodb_db_setting_is_supported() -> None:
-    config = Settings(mongodb_uri=None, mongodb_db="urban_air")
+    config = make_settings(mongodb_uri=None, mongodb_db="urban_air")
     assert config.mongodb_db == "urban_air"
 
 
@@ -115,7 +123,7 @@ def test_mongo_repository_receives_bounded_timeouts(monkeypatch: Any) -> None:
             captured.update({"uri": uri, "db_name": db_name, **options})
 
     monkeypatch.setattr("app.api.deps.MongoRepositories", FakeMongo)
-    config = Settings(
+    config = make_settings(
         mongodb_uri="mongodb://localhost:27017",
         mongodb_db="urban_air",
         mongodb_server_selection_timeout_ms=9000,

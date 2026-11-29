@@ -15,13 +15,13 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api.deps import Services
-from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.http import SlidingWindowLimitMiddleware
 from app.core.rate_limit import enforce_llm_limit
 from app.core.security import hash_token, new_token, verify_token
 from app.schemas.api import PledgeRequest
 from tests.conftest import household_body
+from tests.settings_factory import make_settings
 
 TOKEN_PATTERN = r"[A-Za-z0-9_-]{43}"
 
@@ -105,7 +105,7 @@ async def test_trusted_proxy_uses_forwarded_client_ip() -> None:
 
 @pytest.mark.asyncio
 async def test_llm_limit_uses_trusted_forwarded_client_ip() -> None:
-    config = Settings(llm_rate_limit_per_minute=1, trusted_proxies="10.0.0.1")
+    config = make_settings(llm_rate_limit_per_minute=1, trusted_proxies="10.0.0.1")
     app = SimpleNamespace(state=SimpleNamespace(config=config))
 
     def request_for(forwarded: str) -> Request:
@@ -122,7 +122,7 @@ async def test_llm_limit_uses_trusted_forwarded_client_ip() -> None:
 
 @pytest.mark.asyncio
 async def test_llm_day_limit_blocks_before_minute_limit() -> None:
-    config = Settings(
+    config = make_settings(
         llm_rate_limit_per_minute=10, llm_rate_limit_per_day=2, trusted_proxies="10.0.0.1"
     )
     app = SimpleNamespace(state=SimpleNamespace(config=config))
@@ -162,7 +162,7 @@ async def test_hit_dictionary_is_bounded() -> None:
 
 
 def test_trusted_proxy_setting_is_configurable() -> None:
-    config = Settings(trusted_proxies="10.0.0.1, 10.0.0.2")
+    config = make_settings(trusted_proxies="10.0.0.1, 10.0.0.2")
     assert config.trusted_proxy_ips == ["10.0.0.1", "10.0.0.2"]
 
 

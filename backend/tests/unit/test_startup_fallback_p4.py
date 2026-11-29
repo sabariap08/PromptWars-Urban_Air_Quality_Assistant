@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app import main as app_main
 from app.core.config import Settings
+from tests.settings_factory import make_settings
 
 
 class FailingMongoClient:
@@ -29,7 +30,7 @@ class FailingMongoClient:
 
 @pytest.fixture
 def config() -> Settings:
-    return Settings(app_env="demo", mongodb_uri="mongodb://localhost:27017")
+    return make_settings(mongodb_uri="mongodb://localhost:27017")
 
 
 @pytest.fixture
@@ -59,7 +60,7 @@ def test_production_startup_closes_resources_when_index_creation_fails(
 ) -> None:
     calls = iter(services)
     monkeypatch.setattr(app_main, "create_services", lambda _: next(calls))
-    config = Settings(
+    config = make_settings(
         app_env="production",
         allowed_origins="https://app.example",
         groq_api_key=secrets.token_urlsafe(24),

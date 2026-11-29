@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from app.core.config import Settings
 from app.repositories.in_memory import MemoryRepositories
 from app.services.community import CommunityService
+from tests.settings_factory import make_settings
 
 
 @pytest.mark.asyncio
 async def test_aggregates_hidden_below_threshold() -> None:
     service = CommunityService(
-        MemoryRepositories(), Settings(app_env="demo", k_anonymity_threshold=3)
+        MemoryRepositories(), make_settings(app_env="demo", k_anonymity_threshold=3)
     )
     summary = await service.summary("Green4U")
     assert summary.visible is False
@@ -23,7 +23,7 @@ async def test_aggregates_hidden_below_threshold() -> None:
 @pytest.mark.asyncio
 async def test_duplicate_pledge_not_counted_twice() -> None:
     service = CommunityService(
-        MemoryRepositories(), Settings(app_env="demo", k_anonymity_threshold=2)
+        MemoryRepositories(), make_settings(app_env="demo", k_anonymity_threshold=2)
     )
     first, _ = await service.pledge("h1", "Green4U", "IN-VENT-001")
     second, _ = await service.pledge("h1", "Green4U", "IN-VENT-001")
@@ -33,7 +33,7 @@ async def test_duplicate_pledge_not_counted_twice() -> None:
 @pytest.mark.asyncio
 async def test_distinct_actions_are_separate_pledges() -> None:
     service = CommunityService(
-        MemoryRepositories(), Settings(app_env="demo", k_anonymity_threshold=2)
+        MemoryRepositories(), make_settings(app_env="demo", k_anonymity_threshold=2)
     )
     first, _ = await service.pledge("h1", "Green4U", "IN-VENT-001")
     second, _ = await service.pledge("h1", "Green4U", "IN-COOK-001")
@@ -43,7 +43,7 @@ async def test_distinct_actions_are_separate_pledges() -> None:
 @pytest.mark.asyncio
 async def test_visible_counts_only_when_enough_distinct_contributors() -> None:
     service = CommunityService(
-        MemoryRepositories(), Settings(app_env="demo", k_anonymity_threshold=2)
+        MemoryRepositories(), make_settings(app_env="demo", k_anonymity_threshold=2)
     )
     for household in ("h1", "h2"):
         await service.pledge(household, "Green4U", "IN-VENT-001")

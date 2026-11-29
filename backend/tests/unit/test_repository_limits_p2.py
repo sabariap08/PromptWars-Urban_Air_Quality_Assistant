@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 
-from app.core.config import Settings
 from app.repositories.in_memory import (
     MemoryHouseholds,
     MemoryNarrations,
@@ -16,6 +15,7 @@ from app.repositories.in_memory import (
     MemoryRepositories,
     MemorySnapshots,
 )
+from tests.settings_factory import make_settings
 
 NOW = datetime(2026, 11, 27, tzinfo=UTC)
 
@@ -125,4 +125,4 @@ def test_memory_repository_size_is_configurable() -> None:
     assert repositories.plans.maxsize == 7
     assert repositories.pledges.maxsize == 7
     assert repositories.narrations.maxsize == 7
-    assert Settings(app_env="demo", _env_file=None).memory_repo_max_entries == 1000
+    assert make_settings().memory_repo_max_entries == 1000

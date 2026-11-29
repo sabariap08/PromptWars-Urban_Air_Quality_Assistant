@@ -8,11 +8,12 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from tests.settings_factory import make_settings
 
 
 def test_production_requires_all_secrets() -> None:
     with pytest.raises(ValidationError) as error:
-        Settings(
+        make_settings(
             app_env="production",
             groq_api_key=None,
             groq_model=None,
@@ -27,7 +28,7 @@ def test_production_requires_all_secrets() -> None:
 
 def test_production_rejects_placeholder_secrets() -> None:
     with pytest.raises(ValidationError) as error:
-        Settings(
+        make_settings(
             app_env="production",
             allowed_origins="https://app.example",
             groq_api_key="local-test-key",
@@ -42,7 +43,7 @@ def test_production_rejects_placeholder_secrets() -> None:
 
 
 def test_production_accepts_complete_secrets() -> None:
-    config = Settings(
+    config = make_settings(
         app_env="production",
         allowed_origins="https://app.example",
         groq_api_key=secrets.token_urlsafe(24),
@@ -56,7 +57,7 @@ def test_production_accepts_complete_secrets() -> None:
 
 def test_production_requires_explicit_allowed_origins() -> None:
     with pytest.raises(ValidationError) as error:
-        Settings(
+        make_settings(
             app_env="production",
             groq_api_key="local-test-key",
             groq_model="local-test-model",
@@ -72,7 +73,7 @@ def test_default_is_production_safe() -> None:
 
 
 def test_demo_defaults_include_preview_origins() -> None:
-    config = Settings(app_env="demo", _env_file=None)
+    config = make_settings()
     assert config.origins == [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -82,8 +83,7 @@ def test_demo_defaults_include_preview_origins() -> None:
 
 
 def test_mongo_timeouts_are_configurable() -> None:
-    config = Settings(
-        app_env="demo",
+    config = make_settings(
         mongodb_server_selection_timeout_ms=9000,
         mongodb_connect_timeout_ms=8000,
     )
@@ -92,8 +92,7 @@ def test_mongo_timeouts_are_configurable() -> None:
 
 
 def test_derived_lists_trim_and_drop_empty_values() -> None:
-    config = Settings(
-        app_env="demo",
+    config = make_settings(
         allowed_origins=" https://a.example , ,https://b.example ",
         trusted_proxies="10.0.0.1, ,10.0.0.2",
     )

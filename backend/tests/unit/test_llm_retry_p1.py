@@ -10,11 +10,11 @@ import pytest
 from groq import APIConnectionError, APIStatusError, APITimeoutError
 
 from app.core.cache import stable_hash
-from app.core.config import Settings
 from app.repositories.in_memory import MemoryNarrations
 from app.services.llm.groq_client import GroqLLMClient, reason_code
 from app.services.llm.narrator import NarrationService
 from app.services.llm.prompts import PROMPT_VERSION
+from tests.settings_factory import make_settings
 from tests.unit.test_llm import BUNDLE, VALID, FakeClient
 
 SECRET = "gsk_SECRET_SHOULD_NOT_LEAK"
@@ -45,7 +45,7 @@ def make_client(
         return sdk
 
     monkeypatch.setattr("app.services.llm.groq_client.AsyncGroq", fake_groq)
-    config = Settings(
+    config = make_settings(
         app_env="demo",
         groq_api_key=SECRET,
         groq_model="test-model",
@@ -89,7 +89,7 @@ def narrations_key() -> str:
 async def test_transient_failure_is_not_cached_and_retry_succeeds() -> None:
     repository = MemoryNarrations()
     client = FakeClient(RuntimeError("LLM_429"), VALID)
-    narrator = NarrationService(repository, Settings(app_env="demo"), client)
+    narrator = NarrationService(repository, make_settings(app_env="demo"), client)
 
     _, first_mode, first_reason = await narrator.narrate(BUNDLE)
     assert (first_mode, first_reason) == ("fallback", "LLM_429")
@@ -106,7 +106,7 @@ async def test_transient_failure_is_not_cached_and_retry_succeeds() -> None:
 async def test_direct_sdk_timeout_falls_back_without_caching() -> None:
     repository = MemoryNarrations()
     client = FakeClient(APITimeoutError(request=REQUEST), VALID)
-    narrator = NarrationService(repository, Settings(app_env="demo"), client)
+    narrator = NarrationService(repository, make_settings(app_env="demo"), client)
 
     _, first_mode, first_reason = await narrator.narrate(BUNDLE)
     assert (first_mode, first_reason) == ("fallback", "LLM_TIMEOUT")
@@ -119,7 +119,7 @@ async def test_direct_sdk_timeout_falls_back_without_caching() -> None:
 async def test_invalid_output_is_not_cached() -> None:
     repository = MemoryNarrations()
     client = FakeClient("not json", VALID)
-    narrator = NarrationService(repository, Settings(app_env="demo"), client)
+    narrator = NarrationService(repository, make_settings(app_env="demo"), client)
 
     _, first_mode, first_reason = await narrator.narrate(BUNDLE)
     assert first_mode == "fallback" and first_reason == "INVALID_JSON"
@@ -131,7 +131,9 @@ async def test_invalid_output_is_not_cached() -> None:
 @pytest.mark.asyncio
 async def test_narration_reason_never_leaks_secrets() -> None:
     narrator = NarrationService(
-        MemoryNarrations(), Settings(app_env="demo"), FakeClient(RuntimeError(f"Bearer {SECRET}"))
+        MemoryNarrations(),
+        make_settings(app_env="demo"),
+        FakeClient(RuntimeError(f"Bearer {SECRET}")),
     )
     _, mode, reason = await narrator.narrate(BUNDLE)
     assert mode == "fallback"
