@@ -21,7 +21,7 @@ async def search(
     services: Services = Depends(get_services),
     config: Settings = Depends(get_config),
 ) -> list[LocationResult]:
-    """Return up to eight cached location matches for a normalized query.
+    """Return up to five cached location matches for a normalized query.
 
     Raises:
         ApiError: If the geocoding provider fails in production; demo mode returns no matches.
@@ -39,6 +39,6 @@ async def search(
                     503, "PROVIDER_UNAVAILABLE", "Location provider unavailable"
                 ) from exc
             return []
-        return [LocationResult.model_validate(item) for item in payload.get("results", [])[:8]]
+        return [LocationResult.model_validate(item) for item in payload.get("results", [])[:5]]
 
     return await _cache.get_or_create(key, load)

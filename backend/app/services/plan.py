@@ -25,8 +25,6 @@ from app.services.plan_context import hours_from_payload, mean_pm
 
 __all__ = ["PlanService", "build_bundle", "hours_from_payload", "mean_pm"]
 
-COMMUTE_ACTIVITIES = {"school_commute", "work_commute"}
-
 
 class PlanService:
     """Orchestrate forecast, planning, impact, narration and persistence."""
