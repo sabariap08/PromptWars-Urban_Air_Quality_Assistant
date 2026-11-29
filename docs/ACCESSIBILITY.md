@@ -18,7 +18,7 @@ This document records the accessibility work that is implemented and tested, and
 
 ## Automated evidence
 
-The full gate runs `npm run test:coverage`. In the latest green gate, 12 test files and 42 tests passed. Relevant checks include:
+The full gate runs `npm run test:coverage`. In the latest green gate, 16 test files and 61 tests passed. Relevant checks include:
 
 - `frontend/src/App.test.tsx`: skip link, tab semantics, no refetch on hidden-tab changes and an axe scan.
 - `frontend/src/features/onboarding/OnboardingForm.test.tsx`: labeled fields, error summary focus and an axe scan.

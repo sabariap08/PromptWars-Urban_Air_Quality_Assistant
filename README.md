@@ -67,6 +67,19 @@ make frontend-audit                       # cd frontend; npm audit --audit-level
 make frontend-build                       # cd frontend; npm run build
 ```
 
+## Code tour
+
+- `backend/app/api/` — FastAPI routers, dependency wiring, bearer-token authorization and rate limits.
+- `backend/app/schemas/` — request/response contracts; `frontend/src/types/api.generated.ts` is generated from the same OpenAPI schema.
+- `backend/app/domain/` — pure AQI, exposure, commute, planner, recommendation and profile rules; no API or repository imports.
+- `backend/app/services/plan.py`, `plan_context.py`, `plan_assembly.py`, `plan_bundle.py` — the four-file plan flow: orchestration, prediction context and LLM options, record assembly, and narration/impact inputs.
+- `backend/app/services/llm/` — Groq client, prompt contracts, validation, safe caching and fallback narration.
+- `backend/app/repositories/` — in-memory demo stores and optional Mongo-backed stores behind one interface.
+- `backend/tests/` — hermetic unit, API, architecture and opt-in Mongo integration tests.
+- `frontend/src/features/` — onboarding, plan, simulator, indoor and community views, each with its own hooks/components.
+- `frontend/src/api/` — typed endpoint helpers and one request wrapper that owns timeouts, bearer tokens and `ApiError`.
+- `scripts/gate.py` — the single 22-step local gate used for backend and frontend verification.
+
 ## Three-minute walkthrough
 
 1. Start the backend and frontend with the commands above, then open the frontend at `http://localhost:5173`.
