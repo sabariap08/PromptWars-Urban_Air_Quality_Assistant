@@ -9,6 +9,7 @@ from typing import cast
 from fastapi import APIRouter, Depends, Header
 
 from app.api.deps import Services, get_services, require_auth
+from app.core.errors import ApiError
 from app.core.security import hash_token, new_token, safe_round_coordinate
 from app.domain.time_windows import resolve_timezone
 from app.schemas.api import HouseholdCreate, HouseholdOut
@@ -99,7 +100,7 @@ async def replace_household(
     """Replace an authenticated household's mutable fields.
 
     Raises:
-        ApiError: If authentication fails; RuntimeError if the repository update fails.
+        ApiError: If authentication fails or the repository update fails.
 
     """
     await require_auth(household_id, services, authorization)
@@ -113,5 +114,5 @@ async def replace_household(
     }
     result = await services.repositories.households.update(household_id, updated)
     if result is None:
-        raise RuntimeError(UPDATE_FAILED)
+        raise ApiError(409, "UPDATE_FAILED", UPDATE_FAILED)
     return as_out(result)

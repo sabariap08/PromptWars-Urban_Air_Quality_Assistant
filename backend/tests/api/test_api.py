@@ -215,6 +215,23 @@ def test_indoor_audit_and_community_privacy(client: TestClient) -> None:
     assert pledge.json()["summary"]["visible"] is False
 
 
+def test_household_update_failure_uses_conflict_taxonomy(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fail_update(*_args: object) -> None:
+        return None
+
+    household = create_household(client)
+    monkeypatch.setattr(client.app.state.services.repositories.households, "update", fail_update)
+    response = client.put(
+        f"/api/v1/households/{household['id']}",
+        json=household_body(),
+        headers=auth(household),
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "UPDATE_FAILED"
+
+
 def test_error_envelope_never_leaks_internals(client: TestClient) -> None:
     response = client.get(
         "/api/v1/households/does-not-exist", headers={"Authorization": "Bearer wrong"}
