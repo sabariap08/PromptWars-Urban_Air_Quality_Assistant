@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { App } from './App'
+import { setActiveSession } from './hooks/useSession'
 import { plan as planFixture } from './test/fixtures'
 
 function json(body: unknown): Response {
@@ -26,6 +27,7 @@ function statusResponse(): Response {
 describe('App', () => {
   beforeEach(() => {
     window.sessionStorage.clear()
+    setActiveSession(null)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -128,8 +130,7 @@ describe('App', () => {
       return json({})
     })
     vi.stubGlobal('fetch', fetchMock)
-    window.sessionStorage.setItem('uaa.household', 'h1')
-    window.sessionStorage.setItem('uaa.token', 't1')
+    setActiveSession({ id: 'h1', token: 't1' })
     render(<App />)
 
     await waitFor(() =>

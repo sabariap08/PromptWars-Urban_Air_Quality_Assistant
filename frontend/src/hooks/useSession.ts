@@ -1,44 +1,28 @@
 import { useCallback, useState } from 'react'
 
-const HOUSEHOLD_KEY = 'uaa.household'
-const TOKEN_KEY = 'uaa.token'
-
 export type SavedSession = { id: string; token: string }
 
-function read(): SavedSession | null {
-  try {
-    const id = window.sessionStorage.getItem(HOUSEHOLD_KEY)
-    const token = window.sessionStorage.getItem(TOKEN_KEY)
-    return id && token ? { id, token } : null
-  } catch {
-    return null
-  }
+let activeSession: SavedSession | null = null
+
+/** Sets the in-memory session used by mounted hooks and same-page session restores. */
+export function setActiveSession(next: SavedSession | null): void {
+  activeSession = next
 }
 
 /**
- * Reads and updates the household session stored in session storage.
- * @returns Current session plus `save` and `clear` handlers; storage failures are ignored.
+ * Reads and updates the household session held only in memory.
+ * @returns Current session plus `save` and `clear` handlers.
  */
 export function useSession() {
-  const [session, setSession] = useState<SavedSession | null>(() => read())
+  const [session, setSession] = useState<SavedSession | null>(() => activeSession)
 
   const save = useCallback((next: SavedSession) => {
-    try {
-      window.sessionStorage.setItem(HOUSEHOLD_KEY, next.id)
-      window.sessionStorage.setItem(TOKEN_KEY, next.token)
-    } catch {
-      return
-    }
+    activeSession = next
     setSession(next)
   }, [])
 
   const clear = useCallback(() => {
-    try {
-      window.sessionStorage.removeItem(HOUSEHOLD_KEY)
-      window.sessionStorage.removeItem(TOKEN_KEY)
-    } catch {
-      return
-    }
+    activeSession = null
     setSession(null)
   }, [])
 
