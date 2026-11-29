@@ -5,10 +5,14 @@ import os
 from datetime import UTC, datetime
 from typing import Any
 
-os.environ.setdefault("APP_ENV", "demo")
-
 import httpx
 from fastapi.testclient import TestClient
+
+from tests.env_names import APP_ENV_VARS
+
+for _name in APP_ENV_VARS:
+    os.environ.pop(_name, None)
+os.environ["APP_ENV"] = "demo"
 
 from app.main import create_app
 from app.services.air_quality import sample_payload
