@@ -6,21 +6,31 @@ import re
 from typing import cast
 
 from app.domain._profile_common import _mapping, _number
+from app.domain._profile_values import (
+    ACTIVITY_VALUES,
+    AGE_BAND_VALUES,
+    FUEL_VALUES,
+    HEATING_VALUES,
+    MAX_DISTANCE_KM,
+    MAX_DURATION_MIN,
+    MAX_MEMBERS,
+    MAX_ROUTINES_PER_MEMBER,
+    MIN_DISTANCE_KM,
+    MIN_DURATION_MIN,
+    MODE_VALUES,
+    TIME_PATTERN,
+    VENTILATION_VALUES,
+)
 
-AGE_BANDS = frozenset({"child", "teen", "adult", "elderly"})
-ACTIVITIES = frozenset(
-    {"outdoor_play", "school_commute", "work_commute", "exercise", "errands", "gardening"}
-)
-MODES = frozenset(
-    {"walk", "cycle", "two_wheeler", "car", "auto_rickshaw", "bus", "metro", "indoor"}
-)
-FUELS = frozenset({"electricity", "lpg", "biomass", "kerosene"})
-HEATING = frozenset({"none", "electric", "lpg", "coal", "charcoal", "wood"})
-VENTILATION = frozenset({"rarely", "sometimes", "often", "always"})
+AGE_BANDS = frozenset(AGE_BAND_VALUES)
+ACTIVITIES = frozenset(ACTIVITY_VALUES)
+MODES = frozenset(MODE_VALUES)
+FUELS = frozenset(FUEL_VALUES)
+HEATING = frozenset(HEATING_VALUES)
+VENTILATION = frozenset(VENTILATION_VALUES)
 TRUE_WORDS = frozenset({"yes", "true", "1", "y", "on"})
 FALSE_WORDS = frozenset({"no", "false", "0", "n", "off"})
 ITEM_PATTERN = re.compile(r"[\n;]+")
-TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 BOOL_FIELDS = (
     "gaps",
     "cooking_exhaust",
@@ -30,15 +40,9 @@ BOOL_FIELDS = (
     "indoor_smoking",
 )
 ENUM_FIELDS = {"ventilation": VENTILATION, "cooking_fuel": FUELS, "heating_type": HEATING}
-MAX_MEMBERS = 8
-MAX_ROUTINES_PER_MEMBER = 8
-MIN_DISTANCE_KM = 0.0
-MAX_DISTANCE_KM = 200.0
 MIN_MEMBER_TOKENS = 2
 ROUTINE_TOKEN_COUNT = 9
 FLEXIBLE_TOKEN_INDEX = 9
-MIN_DURATION_MIN = 5
-MAX_DURATION_MIN = 240
 
 
 def _items(text: str) -> list[str]:

@@ -4,6 +4,15 @@ from __future__ import annotations
 
 from pydantic import Field, field_validator, model_validator
 
+from app.domain._profile_values import (
+    MAX_DISTANCE_KM,
+    MAX_DURATION_MIN,
+    MAX_MEMBERS,
+    MAX_ROUTINES_PER_MEMBER,
+    MAX_ROUTINES_TOTAL,
+    MIN_DISTANCE_KM,
+    MIN_DURATION_MIN,
+)
 from app.schemas.api.common import (
     ACTIVITIES,
     AGE_BANDS,
@@ -17,7 +26,6 @@ from app.schemas.api.common import (
     valid_timezone,
 )
 
-MAX_ROUTINES_PER_MEMBER = 8
 TIME_ERROR = "use HH:MM"
 COMMUNITY_CODE_ERROR = "community code must be 4-24 letters, numbers, _ or -"
 UNKNOWN_MEMBER_ERROR = "routine references an unknown member"
@@ -38,12 +46,12 @@ class Routine(StrictModel):
     id: str = Field(min_length=1, max_length=40)
     member_id: str = Field(min_length=1, max_length=40)
     activity: ACTIVITIES
-    duration_min: int = Field(ge=5, le=240)
+    duration_min: int = Field(ge=MIN_DURATION_MIN, le=MAX_DURATION_MIN)
     usual_start: str
     window_start: str
     window_end: str
     mode: MODES
-    distance_km: float = Field(ge=0, le=200)
+    distance_km: float = Field(ge=MIN_DISTANCE_KM, le=MAX_DISTANCE_KM)
     flexible: bool = True
 
     @field_validator("usual_start", "window_start", "window_end")
@@ -112,8 +120,8 @@ class HouseholdCreate(StrictModel):
     """Validate household intake with members, routines, housing, and code."""
 
     location: Location
-    members: list[Member] = Field(min_length=1, max_length=8)
-    routines: list[Routine] = Field(default_factory=list, max_length=32)
+    members: list[Member] = Field(min_length=1, max_length=MAX_MEMBERS)
+    routines: list[Routine] = Field(default_factory=list, max_length=MAX_ROUTINES_TOTAL)
     housing: Housing
     community_code: str | None = Field(default=None, max_length=24)
 

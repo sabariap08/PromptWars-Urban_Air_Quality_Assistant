@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from app.domain._profile_values import MAX_DISTANCE_KM
 from app.domain.models import AqiResult, ImpactLedger, ModeResult, Recommendation
 from app.schemas.api.common import MODES, StrictModel
 
@@ -49,7 +50,7 @@ class SimulateRequest(StrictModel):
     routine_id: str = Field(min_length=1, max_length=40)
     option_a: MODES
     option_b: MODES
-    distance_km: float = Field(gt=0, le=200)
+    distance_km: float = Field(gt=0, le=MAX_DISTANCE_KM)
 
 
 class SimulateOut(StrictModel):

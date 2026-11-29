@@ -2,23 +2,36 @@
 
 from __future__ import annotations
 
-import re
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict
 
+from app.domain._profile_values import (
+    ACTIVITIES,
+    AGE_BANDS,
+    COMMUNITY_CODE_PATTERN,
+    FUELS,
+    HEATING,
+    MODES,
+    TIME_PATTERN,
+    VENTILATION,
+)
 from app.domain.time_windows import resolve_timezone
 
-AGE_BANDS = Literal["child", "teen", "adult", "elderly"]
-ACTIVITIES = Literal[
-    "outdoor_play", "school_commute", "work_commute", "exercise", "errands", "gardening"
+COMMUNITY_CODE = COMMUNITY_CODE_PATTERN
+
+__all__ = [
+    "ACTIVITIES",
+    "AGE_BANDS",
+    "COMMUNITY_CODE",
+    "FUELS",
+    "HEATING",
+    "MODES",
+    "TIME_PATTERN",
+    "VENTILATION",
+    "HealthOut",
+    "StatusOut",
+    "StrictModel",
+    "valid_timezone",
 ]
-MODES = Literal["walk", "cycle", "two_wheeler", "car", "auto_rickshaw", "bus", "metro", "indoor"]
-FUELS = Literal["electricity", "lpg", "biomass", "kerosene"]
-HEATING = Literal["none", "electric", "lpg", "coal", "charcoal", "wood"]
-VENTILATION = Literal["rarely", "sometimes", "often", "always"]
-COMMUNITY_CODE = re.compile(r"^[A-Za-z0-9_-]{4,24}$")
-TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 def valid_timezone(value: str | None) -> str | None:
