@@ -1,5 +1,4 @@
 {
-  "x-generated": "Regenerate with python -m scripts.dump_air_fixture; do not edit.",
   "location": {
     "lat": 28.6,
     "lon": 77.2,
@@ -16,7 +15,7 @@
   "source": "Open-Meteo Air Quality API (CAMS modeled forecast)",
   "completeness": 1.0,
   "stale": true,
-  "data_age_minutes": 2939.4,
+  "data_age_minutes": 2942.2,
   "demo": false,
   "low_confidence": false,
   "aqi": {

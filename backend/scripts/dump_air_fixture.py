@@ -51,10 +51,7 @@ def main() -> None:
             params={"lat": 28.6, "lon": 77.2, "timezone": "Asia/Kolkata"},
         )
         response.raise_for_status()
-        fixture = {
-            "x-generated": "Regenerate with python -m scripts.dump_air_fixture; do not edit.",
-            **response.json(),
-        }
+        fixture = response.json()
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(fixture, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {OUTPUT.relative_to(ROOT)} ({len(fixture['hours'])} hours)")
