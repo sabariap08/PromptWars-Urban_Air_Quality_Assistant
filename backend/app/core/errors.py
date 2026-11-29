@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-import logging
-
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.logging import request_id
-
-logger = logging.getLogger(__name__)
-
 
 class ApiError(Exception):
     """An expected error that is safe to expose to clients."""
@@ -52,17 +47,7 @@ async def _validation_handler(_: Request, exc: RequestValidationError) -> JSONRe
     )
 
 
-async def _unexpected_handler(_: Request, exc: Exception) -> JSONResponse:
-    """Log the exception with a request ID and return a generic 500 envelope."""
-    logger.exception("Unhandled error request_id=%s type=%s", request_id.get(), type(exc).__name__)
-    return JSONResponse(
-        status_code=500,
-        content=envelope("INTERNAL_ERROR", "An unexpected error occurred"),
-    )
-
-
 def install_error_handlers(app: FastAPI) -> None:
-    """Register handlers that never expose stack traces or connection strings."""
+    """Register expected-error handlers; the middleware owns generic 500 responses."""
     app.exception_handler(ApiError)(_api_error_handler)
     app.exception_handler(RequestValidationError)(_validation_handler)
-    app.exception_handler(Exception)(_unexpected_handler)

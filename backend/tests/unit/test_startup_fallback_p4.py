@@ -16,8 +16,14 @@ from app.core.config import Settings
 class FailingMongoClient:
     """Mongo client stub whose index creation always fails."""
 
+    def __init__(self) -> None:
+        self.closed = False
+
     async def create_indexes(self) -> None:
         raise RuntimeError("MongoDB unavailable")
+
+    async def close(self) -> None:
+        self.closed = True
 
 
 @pytest.fixture
@@ -43,3 +49,27 @@ def test_demo_startup_falls_back_when_index_creation_fails(
             "MongoDB unavailable; using in-memory demo repositories"
         )
         assert app.state.services is services[1]
+        assert services[0].mongo_client.closed is True
+        assert services[0].http_client.is_closed is True
+
+
+def test_production_startup_closes_resources_when_index_creation_fails(
+    monkeypatch: pytest.MonkeyPatch, services: list[Any]
+) -> None:
+    calls = iter(services)
+    monkeypatch.setattr(app_main, "create_services", lambda _: next(calls))
+    config = Settings(
+        app_env="production",
+        allowed_origins="https://app.example",
+        groq_api_key="local-test-key",
+        groq_model="local-test-model",
+        mongodb_uri="mongodb://localhost:27017",
+        community_hmac_secret="local-test-secret",
+    )
+    app = app_main.create_app(config)
+    with pytest.raises(RuntimeError, match="MongoDB indexes") as startup_error:
+        with TestClient(app):
+            pass
+    assert str(startup_error.value) == app_main.MONGO_INDEX_ERROR
+    assert services[0].mongo_client.closed is True
+    assert services[0].http_client.is_closed is True

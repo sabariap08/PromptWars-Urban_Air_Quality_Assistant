@@ -38,10 +38,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         try:
             await services.mongo_client.create_indexes()
         except Exception as exc:
+            await services.mongo_client.close()
+            await services.http_client.aclose()
             if config.app_env == "production":
                 raise RuntimeError(MONGO_INDEX_ERROR) from exc
             app.state.startup_warning = "MongoDB unavailable; using in-memory demo repositories"
-            await services.http_client.aclose()
             services = create_services(
                 Settings.model_construct(**{**config.__dict__, "mongodb_uri": None})
             )
@@ -50,6 +51,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await services.http_client.aclose()
+        if services.mongo_client is not None:
+            await services.mongo_client.close()
 
 
 def _register_meta_routes(app: FastAPI) -> None:
