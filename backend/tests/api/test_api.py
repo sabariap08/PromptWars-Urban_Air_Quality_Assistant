@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.main import create_app
 from tests.conftest import household_body
 
 
@@ -32,6 +35,23 @@ def test_root_redirects_to_api_docs(client: TestClient) -> None:
     response = client.get("/", follow_redirects=False)
     assert response.status_code == 307
     assert response.headers["location"] == "/docs"
+
+
+def test_production_does_not_expose_interactive_docs() -> None:
+    config = Settings(
+        app_env="production",
+        allowed_origins="https://app.example",
+        groq_api_key="local-test-key",
+        groq_model="local-test-model",
+        mongodb_uri="mongodb://localhost:27017",
+        community_hmac_secret=secrets.token_urlsafe(16),
+    )
+    production = TestClient(create_app(config))
+    assert production.get("/", follow_redirects=False).headers["location"] == "/api/v1"
+    assert production.get("/docs").status_code == 404
+    assert production.get("/redoc").status_code == 404
+    assert production.get("/openapi.json").status_code == 404
+    assert "docs" not in production.get("/api/v1").json()
 
 
 def test_favicon_has_no_content(client: TestClient) -> None:

@@ -55,13 +55,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await services.mongo_client.close()
 
 
-def _register_meta_routes(app: FastAPI) -> None:
+def _register_meta_routes(app: FastAPI, docs_url: str | None) -> None:
     """Register the root redirect, favicon, and API base-path links."""
+    landing_url = docs_url or "/api/v1"
 
     @app.get("/", include_in_schema=False)
     async def root() -> RedirectResponse:
-        """Redirect the root path to the interactive API documentation."""
-        return RedirectResponse(url="/docs")
+        """Redirect the root path to the available API landing page."""
+        return RedirectResponse(url=landing_url)
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon() -> Response:
@@ -71,12 +72,14 @@ def _register_meta_routes(app: FastAPI) -> None:
     @app.get("/api/v1", include_in_schema=False)
     async def api_base() -> dict[str, str]:
         """Return links to docs and health endpoints at the API base path."""
-        return {
+        links = {
             "name": "Urban Air Quality Assistant API",
-            "docs": "/docs",
             "health": "/api/v1/health",
             "status": "/api/v1/status",
         }
+        if docs_url:
+            links["docs"] = docs_url
+        return links
 
 
 def _add_middleware(app: FastAPI, config: Settings) -> None:
@@ -117,15 +120,19 @@ def _include_routers(app: FastAPI) -> None:
 def create_app(config: Settings = settings) -> FastAPI:
     """Build the FastAPI app with middleware, error handlers, and v1 routers."""
     configure_logging()
+    docs_url = None if config.app_env == "production" else "/docs"
     app = FastAPI(
         title="Urban Air Quality Assistant API",
         version="1.0.0",
         description="Household decision planning for winter smog and urban air pollution.",
         lifespan=lifespan,
+        docs_url=docs_url,
+        redoc_url=docs_url,
+        openapi_url=None if docs_url is None else "/openapi.json",
     )
     app.state.config = config
     app.state.startup_warning = ""
-    _register_meta_routes(app)
+    _register_meta_routes(app, docs_url)
     _add_middleware(app, config)
     install_rate_limiting(app)
     install_error_handlers(app)
