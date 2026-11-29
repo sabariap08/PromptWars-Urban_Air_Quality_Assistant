@@ -23,11 +23,11 @@ $env:PYTHONWARNINGS = 'ignore'
 python scripts/gate.py
 ```
 
-All 22 steps passed with `PASS: full repository gate`. The complete output is preserved outside the repository at `opencode-workspace/quality-review/gate-after-fixture-fix.log`.
+All 22 steps passed with `PASS: full repository gate`. The complete output is preserved outside the repository at `opencode-workspace/quality-review/gate-after-llm-caps-rerun.log`.
 
 | Step | Check | Result |
 | --- | --- | --- |
-| 1 | Repository size | PASS — 275 tracked files, 1,069,937 bytes, within both limits |
+| 1 | Repository size | PASS — 273 tracked files, 1,049,489 bytes, within both limits |
 | 2 | Backend Ruff check | PASS |
 | 3 | Backend Ruff format | PASS — 145 files already formatted |
 | 4 | Backend Bandit | PASS |
@@ -38,7 +38,7 @@ All 22 steps passed with `PASS: full repository gate`. The complete output is pr
 | 9 | Backend statement audit | PASS — functions ≤25 statements |
 | 10 | Backend Radon complexity | PASS |
 | 11 | Backend duplicate-code | PASS |
-| 12 | Backend coverage | PASS — 96.49%, above the 96% floor |
+| 12 | Backend coverage | PASS — 96.60%, above the 96% floor |
 | 13 | Backend smoke flow | PASS — `narration_mode: ai`, `ask.mode: ai` |
 | 14 | Backend dependency audit | PASS — no known vulnerabilities |
 | 15 | Frontend size audit | PASS |
@@ -47,8 +47,8 @@ All 22 steps passed with `PASS: full repository gate`. The complete output is pr
 | 18 | Frontend typecheck | PASS |
 | 19 | Frontend coverage | PASS — 12 files, 42 tests, 77.74% statements, 66.75% branches, 71.88% functions, 78.43% lines |
 | 20 | Frontend dependency audit | PASS — 0 vulnerabilities |
-| 21 | Frontend build | PASS — 92 modules transformed, built in 1.36s |
-| 22 | Secret scan | PASS — 271 tracked text files, no secret patterns found |
+| 21 | Frontend build | PASS — 92 modules transformed, built in 1.43s |
+| 22 | Secret scan | PASS — 269 tracked text files, no secret patterns found |
 
 `make gate` and `make audit` call the same script where `make` is available. The gate is the single local enforcement entry point; no pre-commit configuration was added. A non-failing Starlette `httpx` test-client deprecation warning was suppressed in the captured run and did not affect results.
 
@@ -60,6 +60,8 @@ All 22 steps passed with `PASS: full repository gate`. The complete output is pr
 - Mongo repository behavior includes deterministic duplicate-key coverage in `backend/tests/unit/test_mongo_pledges.py`; long-lived TTL expiry is not waited out.
 - The Groq wrapper catches only SDK and timeout failures, emits allowlisted reason codes, and does not wrap programming errors.
 - Profile vocabulary and limits are centralized in `backend/app/domain/_profile_values.py`; the API schema facade exposes contracts only.
+- Regression tests verify that operator-like values stay values in Mongo filters, community codes reject `$`/`.` characters, and browser responses include strict CSP, `Permissions-Policy` and `frame-ancestors 'none'`.
+- LLM plan notes and assistant questions are bounded at 300 characters; plan and assistant routes enforce per-minute and per-day limits using separate trusted-proxy-aware keys.
 
 ## Frontend verification details
 
