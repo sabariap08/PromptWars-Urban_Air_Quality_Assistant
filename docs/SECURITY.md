@@ -38,7 +38,7 @@
 - Security headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a restrictive `Permissions-Policy` and a `Content-Security-Policy` with `object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`.
 - A coarse sliding-window limit applies per client IP before routing. `X-Forwarded-For` is honored only when the immediate peer is listed in `TRUSTED_PROXIES`; otherwise it is ignored.
 - Rate-limit buckets and in-memory repositories are bounded; stale buckets are removed and repository entries use LRU eviction.
-- A stricter per-minute limit applies to plan and assistant routes.
+- Stricter per-minute and per-day limits apply to plan and assistant routes. Free-form user notes and follow-up questions are capped at 300 characters, sanitized and treated as quoted data, not instructions.
 - Errors use a uniform envelope and never include stack traces, secrets or raw provider credentials. Unexpected exceptions are converted inside the CORS stack so browser clients can read the safe envelope. Groq failures are reduced to safe reason codes such as `LLM_TIMEOUT`, `LLM_CONNECTION_ERROR` or `LLM_429`.
 - Request IDs are attached to responses and logs; tokens are not logged.
 

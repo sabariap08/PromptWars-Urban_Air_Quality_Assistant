@@ -60,6 +60,7 @@ def config() -> Settings:
         groq_api_key=None,
         groq_model=None,
         llm_rate_limit_per_minute=3,
+        llm_rate_limit_per_day=1000,
     )
 
 

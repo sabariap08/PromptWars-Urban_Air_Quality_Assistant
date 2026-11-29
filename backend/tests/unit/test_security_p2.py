@@ -121,6 +121,22 @@ async def test_llm_limit_uses_trusted_forwarded_client_ip() -> None:
 
 
 @pytest.mark.asyncio
+async def test_llm_day_limit_blocks_before_minute_limit() -> None:
+    config = Settings(
+        llm_rate_limit_per_minute=10, llm_rate_limit_per_day=2, trusted_proxies="10.0.0.1"
+    )
+    app = SimpleNamespace(state=SimpleNamespace(config=config))
+    request = make_request("10.0.0.1", "203.0.113.9")
+    request.scope["app"] = app
+
+    await enforce_llm_limit(request)
+    await enforce_llm_limit(request)
+    with pytest.raises(ApiError) as limited:
+        await enforce_llm_limit(request)
+    assert limited.value.code == "RATE_LIMITED"
+
+
+@pytest.mark.asyncio
 async def test_untrusted_proxy_uses_immediate_peer_ip() -> None:
     middleware = limiter(limit=1, trusted=["10.0.0.1"])
     first = await middleware.dispatch(make_request("10.0.0.2", "203.0.113.9"), allow)

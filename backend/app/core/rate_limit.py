@@ -16,12 +16,20 @@ from app.core.http import client_ip
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
 
 
+def _under_limit(rate: str, key: str) -> bool:
+    """Consume one slot from a named rate-limit window."""
+    return bool(limiter.limiter.hit(parse(rate), key))
+
+
 async def enforce_llm_limit(request: Request) -> None:
-    """Dependency form of the strict limit; keeps route signatures intact for FastAPI."""
+    """Apply per-minute and per-day LLM limits for the resolved client IP."""
     config = request.app.state.config
-    limit = parse(f"{config.llm_rate_limit_per_minute}/minute")
-    key = f"llm:{client_ip(request, config.trusted_proxy_ips)}"
-    if not limiter.limiter.hit(limit, key):
+    address = client_ip(request, config.trusted_proxy_ips)
+    windows = (
+        (f"{config.llm_rate_limit_per_minute}/minute", f"llm:{address}:minute"),
+        (f"{config.llm_rate_limit_per_day}/day", f"llm:{address}:day"),
+    )
+    if not all(_under_limit(rate, key) for rate, key in windows):
         raise ApiError(429, "RATE_LIMITED", "Too many requests; please slow down")
 
 

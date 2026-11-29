@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=300, ge=1)
     trusted_proxies: str = ""
     llm_rate_limit_per_minute: int = Field(default=8, ge=1)
+    llm_rate_limit_per_day: int = Field(default=500, ge=1)
     memory_repo_max_entries: int = Field(default=1000, ge=1)
     request_timeout_seconds: float = Field(default=15.0, ge=1.0)
     plan_time_budget_seconds: float = Field(default=30.0, ge=1.0, le=45.0)

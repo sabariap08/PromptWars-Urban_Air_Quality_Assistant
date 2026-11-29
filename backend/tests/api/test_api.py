@@ -296,6 +296,24 @@ def test_llm_route_rate_limit(client: TestClient) -> None:
     assert limited.json()["error"]["code"] == "RATE_LIMITED"
 
 
+def test_llm_inputs_are_length_bounded(client: TestClient) -> None:
+    household = create_household(client)
+    headers = auth(household)
+    too_long = "x" * 301
+    plan = client.post(
+        f"/api/v1/households/{household['id']}/plan",
+        json={"user_note": too_long},
+        headers=headers,
+    )
+    ask = client.post(
+        f"/api/v1/households/{household['id']}/ask",
+        json={"question": too_long},
+        headers=headers,
+    )
+    assert plan.status_code == 422
+    assert ask.status_code == 422
+
+
 def test_unexpected_error_keeps_cors_and_request_headers(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
