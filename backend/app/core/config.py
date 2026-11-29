@@ -6,12 +6,29 @@ import secrets
 from functools import cached_property
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
 )
+PLACEHOLDER_PREFIXES = (
+    "changeme",
+    "change-me",
+    "placeholder",
+    "replace",
+    "your-",
+    "your_",
+    "local-test-",
+)
+
+
+def _placeholder(value: str | None) -> bool:
+    """Return whether a required secret is missing or obviously not operator-supplied."""
+    if not value:
+        return True
+    normalized = value.strip().lower()
+    return normalized.startswith(PLACEHOLDER_PREFIXES) or normalized in {"test", "dummy", "example"}
 
 
 def _production_missing(config: Settings) -> list[str]:
@@ -24,7 +41,7 @@ def _production_missing(config: Settings) -> list[str]:
             ("MONGODB_URI", config.mongodb_uri),
             ("COMMUNITY_HMAC_SECRET", config.community_hmac_secret),
         )
-        if not value
+        if _placeholder(value)
     ]
     if "allowed_origins" not in config.model_fields_set or not config.origins:
         missing.append("ALLOWED_ORIGINS")
@@ -40,7 +57,7 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False
     )
 
-    app_env: Literal["demo", "production"] = "demo"
+    app_env: Literal["demo", "production"] = "production"
     allowed_origins: str = DEFAULT_ALLOWED_ORIGINS
     groq_api_key: str | None = None
     groq_model: str | None = None
@@ -105,4 +122,7 @@ class Settings(BaseSettings):
         return self.community_hmac_secret or secrets.token_hex(32)
 
 
-settings = Settings()
+try:
+    settings = Settings()
+except ValidationError:
+    settings = Settings.model_construct()

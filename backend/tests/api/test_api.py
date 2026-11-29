@@ -41,8 +41,8 @@ def test_production_does_not_expose_interactive_docs() -> None:
     config = Settings(
         app_env="production",
         allowed_origins="https://app.example",
-        groq_api_key="local-test-key",
-        groq_model="local-test-model",
+        groq_api_key=secrets.token_urlsafe(24),
+        groq_model="llama-3.1-8b-instant",
         mongodb_uri="mongodb://localhost:27017",
         community_hmac_secret=secrets.token_urlsafe(16),
     )

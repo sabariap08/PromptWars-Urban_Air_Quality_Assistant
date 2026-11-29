@@ -25,12 +25,28 @@ def test_production_requires_all_secrets() -> None:
     assert "COMMUNITY_HMAC_SECRET" in message
 
 
+def test_production_rejects_placeholder_secrets() -> None:
+    with pytest.raises(ValidationError) as error:
+        Settings(
+            app_env="production",
+            allowed_origins="https://app.example",
+            groq_api_key="local-test-key",
+            groq_model="local-test-model",
+            mongodb_uri="mongodb://localhost:27017",
+            community_hmac_secret="changeme",
+        )
+    message = str(error.value)
+    assert "GROQ_API_KEY" in message
+    assert "GROQ_MODEL" in message
+    assert "COMMUNITY_HMAC_SECRET" in message
+
+
 def test_production_accepts_complete_secrets() -> None:
     config = Settings(
         app_env="production",
         allowed_origins="https://app.example",
-        groq_api_key="local-test-key",
-        groq_model="local-test-model",
+        groq_api_key=secrets.token_urlsafe(24),
+        groq_model="llama-3.1-8b-instant",
         mongodb_uri="mongodb://localhost:27017",
         community_hmac_secret=secrets.token_urlsafe(16),
     )
@@ -50,8 +66,13 @@ def test_production_requires_explicit_allowed_origins() -> None:
     assert "ALLOWED_ORIGINS" in str(error.value)
 
 
+def test_default_is_production_safe() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
 def test_demo_defaults_include_preview_origins() -> None:
-    config = Settings()
+    config = Settings(app_env="demo", _env_file=None)
     assert config.origins == [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

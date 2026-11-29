@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse, Response
 
 from app.api import air, community, health, households, indoor, locations, plan, profile
 from app.api.deps import create_services
-from app.core.config import Settings, settings
+from app.core.config import Settings, _production_missing, settings
 from app.core.errors import install_error_handlers
 from app.core.http import (
     ErrorBoundaryMiddleware,
@@ -33,6 +33,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     """
     config: Settings = app.state.config
+    if config.app_env == "production":
+        missing = _production_missing(config)
+        if missing:
+            raise RuntimeError("Production configuration requires: " + ", ".join(missing))
     services = create_services(config)
     if services.mongo_client is not None:
         try:
