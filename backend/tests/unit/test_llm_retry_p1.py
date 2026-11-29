@@ -12,7 +12,7 @@ from groq import APIConnectionError, APIStatusError, APITimeoutError
 from app.core.cache import stable_hash
 from app.core.config import Settings
 from app.repositories.in_memory import MemoryNarrations
-from app.services.llm.groq_client import GroqLLMClient
+from app.services.llm.groq_client import GroqLLMClient, reason_code
 from app.services.llm.narrator import NarrationService
 from app.services.llm.prompts import PROMPT_VERSION
 from tests.unit.test_llm import BUNDLE, VALID, FakeClient
@@ -69,6 +69,10 @@ def rate_limit(headers: Any) -> APIStatusError:
     error = APIStatusError("rate limited", response=response, body=None)
     error.headers = headers
     return error
+
+
+def test_reason_code_ignores_unrecognized_uppercase_text() -> None:
+    assert reason_code(RuntimeError("CUSTOM_CODE")) == "LLM_ERROR"
 
 
 def narrations_key() -> str:
@@ -182,3 +186,12 @@ async def test_connection_error_is_wrapped_without_secret(
     assert str(exc.value) == "LLM_CONNECTION_ERROR"
     assert SECRET not in str(exc.value)
     assert sdk.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_programming_error_is_not_wrapped(monkeypatch: pytest.MonkeyPatch) -> None:
+    sdk = FakeSDK(ValueError("programming error"))
+    client, _ = make_client(monkeypatch, sdk)
+
+    with pytest.raises(ValueError, match="programming error"):
+        await client.complete("system", "user")

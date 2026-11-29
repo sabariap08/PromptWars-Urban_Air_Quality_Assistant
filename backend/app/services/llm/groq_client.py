@@ -6,7 +6,7 @@ import asyncio
 import re
 from typing import Protocol
 
-from groq import APIConnectionError, APITimeoutError, AsyncGroq
+from groq import APIConnectionError, APITimeoutError, AsyncGroq, GroqError
 from groq.types.chat import ChatCompletionMessageParam
 
 from app.core.config import Settings
@@ -14,7 +14,9 @@ from app.core.config import Settings
 RETRYABLE = {429, 500, 502, 503, 504}
 MAX_RETRY_DELAY_SECONDS = 3.0
 DEFAULT_RETRY_DELAY_SECONDS = 1.0
-SAFE_CODE = re.compile(r"[A-Z][A-Z0-9_]{2,63}")
+SAFE_CODE = re.compile(
+    r"(?:LLM_(?:TIMEOUT|CONNECTION_ERROR|ERROR|EXHAUSTED|[1-5][0-9]{2})|EMPTY_RESPONSE)"
+)
 CONFIG_ERROR = "GROQ_API_KEY and GROQ_MODEL are required"
 _HEADER_INLINE = re.compile(r"retry-after:\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
 
@@ -125,7 +127,7 @@ class GroqLLMClient:
                     max_tokens=600,
                 )
                 content = response.choices[0].message.content
-            except Exception as exc:  # noqa: BLE001  # SDK boundary maps all transport errors
+            except (GroqError, TimeoutError) as exc:
                 if attempt == 0 and _retryable(exc):
                     delay = self._retry_delay(exc, self.config.request_timeout_seconds)
                     await asyncio.sleep(delay)
