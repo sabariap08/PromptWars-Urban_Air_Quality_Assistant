@@ -13,10 +13,18 @@ from .documents import Document
 class MongoRepositories:
     """Own the AsyncMongoClient and its typed repository bundle."""
 
-    def __init__(self, uri: str, db_name: str) -> None:
-        """Connect to ``uri`` and expose repositories for database ``db_name``."""
+    def __init__(
+        self,
+        uri: str,
+        db_name: str,
+        server_selection_timeout_ms: int = 5000,
+        connect_timeout_ms: int = 5000,
+    ) -> None:
+        """Connect to ``uri`` with bounded timeouts and expose repository collections."""
         self.client: AsyncMongoClient[Document] = AsyncMongoClient(
-            uri, serverSelectionTimeoutMS=5000
+            uri,
+            serverSelectionTimeoutMS=server_selection_timeout_ms,
+            connectTimeoutMS=connect_timeout_ms,
         )
         self.database: AsyncDatabase[Document] = self.client[db_name]
         self.households = _mongo.MongoHouseholds(self.database["households"])

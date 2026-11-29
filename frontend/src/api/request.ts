@@ -1,5 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? '/api/v1'
-const REQUEST_TIMEOUT_MS = 15_000
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  '/api/v1'
+const REQUEST_TIMEOUT_MS = 45_000
 
 /**
  * Error raised for failed API calls, retaining the backend code and status when available.
@@ -52,7 +55,7 @@ function responseError(status: number, payload: unknown): ApiError {
 
 /**
  * Performs a JSON request against the configured API base URL.
- * @param path - Path appended to VITE_API_URL or `/api/v1`.
+ * @param path - Path appended to VITE_API_BASE_URL, VITE_API_URL, or `/api/v1`.
  * @param options - Fetch options; a body automatically sets JSON content type.
  * @param token - Optional bearer token sent only when provided.
  * @param timeoutMs - Abort deadline in milliseconds.

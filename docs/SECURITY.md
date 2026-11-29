@@ -34,12 +34,12 @@
 
 ## HTTP hardening
 
-- CORS origins come from `ALLOWED_ORIGINS`; credentials are not allowed for wildcard origins.
+- CORS origins come from `ALLOWED_ORIGINS`. Demo mode includes localhost dev and preview ports `5173` and `4173`; production requires explicit origins and rejects wildcard origins. Credentials are not allowed for wildcard origins.
 - Security headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a restrictive `Content-Security-Policy`.
 - A coarse sliding-window limit applies per client IP before routing. `X-Forwarded-For` is honored only when the immediate peer is listed in `TRUSTED_PROXIES`; otherwise it is ignored.
 - Rate-limit buckets and in-memory repositories are bounded; stale buckets are removed and repository entries use LRU eviction.
 - A stricter per-minute limit applies to plan and assistant routes.
-- Errors use a uniform envelope and never include stack traces, secrets or raw provider credentials. Groq failures are reduced to safe reason codes such as `LLM_TIMEOUT`, `LLM_CONNECTION_ERROR` or `LLM_429`.
+- Errors use a uniform envelope and never include stack traces, secrets or raw provider credentials. Unexpected exceptions are converted inside the CORS stack so browser clients can read the safe envelope. Groq failures are reduced to safe reason codes such as `LLM_TIMEOUT`, `LLM_CONNECTION_ERROR` or `LLM_429`.
 - Request IDs are attached to responses and logs; tokens are not logged.
 
 ## Data handling

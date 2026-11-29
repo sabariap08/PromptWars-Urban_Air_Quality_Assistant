@@ -55,7 +55,12 @@ def _build_repositories(config: Settings) -> tuple[Repositories, MongoRepositori
     repositories = cast(Repositories, MemoryRepositories())
     mongo: MongoRepositories | None = None
     if config.mongo_enabled and config.mongodb_uri:
-        mongo = MongoRepositories(config.mongodb_uri, config.mongodb_db)
+        mongo = MongoRepositories(
+            config.mongodb_uri,
+            config.mongodb_db,
+            server_selection_timeout_ms=config.mongodb_server_selection_timeout_ms,
+            connect_timeout_ms=config.mongodb_connect_timeout_ms,
+        )
         repositories = cast(Repositories, mongo)
     return repositories, mongo
 

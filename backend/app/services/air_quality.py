@@ -176,11 +176,11 @@ class AirQualityService:
         return payload
 
     @staticmethod
-    def _parse(value: str) -> datetime:
-        return datetime.fromisoformat(value)
+    def _parse(value: str | datetime) -> datetime:
+        return as_utc(value if isinstance(value, datetime) else datetime.fromisoformat(value))
 
     def _fresh(self, stored: dict[str, object]) -> bool:
         try:
-            return self._parse(cast(str, stored["expires_at"])) > utc_now()
-        except (KeyError, ValueError):
+            return self._parse(cast(str | datetime, stored["expires_at"])) > utc_now()
+        except (KeyError, TypeError, ValueError):
             return False

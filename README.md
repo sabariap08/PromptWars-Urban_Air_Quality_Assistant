@@ -129,4 +129,8 @@ Deployed backend: `https://promptwars-urban-air-quality-assistant.onrender.com`.
 
 Deployed frontend service: `PromptWars-Urban_Air_Quality_Assistant-1`; expected URL: `https://promptwars-urban-air-quality-assistant-1.onrender.com`.
 
-Production mode requires all secrets listed in `.env.example`, `APP_ENV=production`, Mongo opt-in, and `ALLOWED_ORIGINS=https://promptwars-urban-air-quality-assistant-1.onrender.com`. The frontend build uses `VITE_API_URL=https://promptwars-urban-air-quality-assistant.onrender.com/api/v1`.
+Production mode requires all secrets listed in `.env.example`, `APP_ENV=production`, Mongo opt-in, and an explicit `ALLOWED_ORIGINS=https://promptwars-urban-air-quality-assistant-1.onrender.com`; wildcard origins are rejected. The frontend build prefers `VITE_API_BASE_URL`, falls back to legacy `VITE_API_URL`, and uses `https://promptwars-urban-air-quality-assistant.onrender.com/api/v1` for the deployed build.
+
+## Troubleshooting
+
+If `Save Household and Build Plan` reports that the service is unreachable, check `GET /api/v1/health` and `GET /api/v1/status`, then inspect the browser response code and `x-request-id`. A structured `504 PLAN_TIME_BUDGET_EXCEEDED` means plan generation exceeded the 30-second backend budget; a `500 INTERNAL_ERROR` now retains CORS, security and request-ID headers so the browser can display the real code. Cold starts can take longer than 30 seconds; the frontend deadline is 45 seconds. Full evidence is in `docs/INCIDENT_SAVE_HOUSEHOLD.md`.

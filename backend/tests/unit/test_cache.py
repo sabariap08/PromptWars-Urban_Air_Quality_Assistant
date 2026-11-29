@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import respx
@@ -43,3 +44,8 @@ async def test_forecast_cache_prevents_second_provider_call(
 
 def test_stable_hash_is_order_independent() -> None:
     assert stable_hash({"a": 1, "b": 2}) == stable_hash({"b": 2, "a": 1})
+
+
+def test_snapshot_freshness_accepts_native_mongo_datetime(services: Services) -> None:
+    future = datetime.now(UTC) + timedelta(hours=1)
+    assert services.air._fresh({"expires_at": future}) is True

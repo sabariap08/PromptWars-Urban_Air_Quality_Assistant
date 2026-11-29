@@ -70,7 +70,9 @@ Python owns every number, ranking, threshold, timezone decision and safety check
 | Assistant | `frontend/src/features/assistant/AssistantView.tsx` |
 | Section orchestration | `frontend/src/App.tsx` |
 
-The token is stored in `sessionStorage`, not `localStorage`, and is omitted from household read responses. Panels stay mounted and are hidden rather than unmounted, so tab changes do not refetch data. The typed client aborts requests after 15 seconds and maps them to `REQUEST_TIMEOUT`.
+The token is stored in `sessionStorage`, not `localStorage`, and is omitted from household read responses. Panels stay mounted and are hidden rather than unmounted, so tab changes do not refetch data. The typed client prefers `VITE_API_BASE_URL`, falls back to `VITE_API_URL`, aborts requests after 45 seconds, and maps them to `REQUEST_TIMEOUT`.
+
+Unexpected backend exceptions are converted to a JSON `INTERNAL_ERROR` envelope by an error boundary inside the CORS stack, so cross-origin callers receive CORS, security and request-ID headers with the response. Plan generation has a separate 30-second backend budget and returns `504 PLAN_TIME_BUDGET_EXCEEDED` before the frontend 45-second deadline. Mongo clients use configurable server-selection and connect timeouts to bound startup and repository waits.
 
 ## Failure posture
 
@@ -83,5 +85,8 @@ The token is stored in `sessionStorage`, not `localStorage`, and is omitted from
 | Groq output violates contract or contains banned phrase | Deterministic fallback with reason code |
 | Medical question | `mode=refusal` with evidence IDs empty |
 | Rate limit exceeded | Uniform error envelope with code `RATE_LIMITED` |
-| Browser request hangs | `AbortController` after 15 seconds, typed `REQUEST_TIMEOUT` error |
+| Browser request hangs | `AbortController` after 45 seconds, typed `REQUEST_TIMEOUT` error |
+| Plan exceeds backend budget | `504 PLAN_TIME_BUDGET_EXCEEDED` with the uniform envelope |
+| Unexpected server exception | `500 INTERNAL_ERROR` JSON with CORS, security and request-ID headers |
+| Mongo unavailable | Bounded selection/connect timeouts, then demo fallback outside production |
 | Invalid timezone | Falls back to `Asia/Kolkata` and returns `timezone_defaulted=true` with a warning |

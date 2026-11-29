@@ -3,6 +3,8 @@ import { createPlan, getStatus, parseProfile } from './client'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.resetModules()
   vi.useRealTimers()
 })
 
@@ -46,6 +48,19 @@ describe('api client', () => {
     expect(JSON.parse(String(options.body))).toEqual(body)
   })
 
+  it('prefers VITE_API_BASE_URL over the legacy API URL variable', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.example/api/v1')
+    vi.resetModules()
+    const { getStatus: getStatusFromEnv } = await import('./client')
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'ok' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await getStatusFromEnv()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example/api/v1/status')
+  })
+
   it('preserves the backend error code in a typed error', async () => {
     const fetchMock = vi
       .fn()
@@ -73,12 +88,46 @@ describe('api client', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    const pending = getStatus()
+    let settled = false
+    const pending = getStatus().catch((error: unknown) => {
+      settled = true
+      throw error
+    })
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(settled).toBe(false)
     const assertion = expect(pending).rejects.toMatchObject({
       name: 'ApiError',
       code: 'REQUEST_TIMEOUT',
     })
-    await vi.advanceTimersByTimeAsync(15_000)
+    await vi.advanceTimersByTimeAsync(14_000)
+    await assertion
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives plan creation a deadline above the backend plan budget', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn((_url: string, options?: RequestInit) => {
+      const signal = options?.signal
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'))
+        })
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    let settled = false
+    const pending = createPlan('h-1', 'secret-token').catch((error: unknown) => {
+      settled = true
+      throw error
+    })
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(settled).toBe(false)
+    const assertion = expect(pending).rejects.toMatchObject({
+      name: 'ApiError',
+      code: 'REQUEST_TIMEOUT',
+    })
+    await vi.advanceTimersByTimeAsync(14_000)
     await assertion
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

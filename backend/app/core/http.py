@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import OrderedDict, deque
 from collections.abc import Sequence
 from time import monotonic
@@ -14,8 +15,28 @@ from starlette.types import ASGIApp
 
 from app.core.config import settings
 from app.core.errors import envelope
+from app.core.logging import request_id
+
+logger = logging.getLogger(__name__)
 
 WINDOW_SECONDS = 60
+
+
+class ErrorBoundaryMiddleware(BaseHTTPMiddleware):
+    """Return a safe JSON envelope for unexpected errors inside the CORS stack."""
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Convert unhandled exceptions into structured responses with full headers."""
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            logger.exception(
+                "Unhandled error request_id=%s type=%s", request_id.get(), type(exc).__name__
+            )
+            return JSONResponse(
+                status_code=500,
+                content=envelope("INTERNAL_ERROR", "An unexpected error occurred"),
+            )
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):

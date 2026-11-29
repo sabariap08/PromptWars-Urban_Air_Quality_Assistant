@@ -13,7 +13,11 @@ from app.api import air, community, health, households, indoor, locations, plan,
 from app.api.deps import create_services
 from app.core.config import Settings, settings
 from app.core.errors import install_error_handlers
-from app.core.http import SecurityHeadersMiddleware, SlidingWindowLimitMiddleware
+from app.core.http import (
+    ErrorBoundaryMiddleware,
+    SecurityHeadersMiddleware,
+    SlidingWindowLimitMiddleware,
+)
 from app.core.logging import RequestIdMiddleware, configure_logging
 from app.core.rate_limit import install_rate_limiting
 
@@ -73,8 +77,9 @@ def _register_meta_routes(app: FastAPI) -> None:
 
 
 def _add_middleware(app: FastAPI, config: Settings) -> None:
-    """Install CORS, security-header, rate-limit, and request-id middleware."""
+    """Install error, CORS, security-header, rate-limit, and request-id middleware."""
     origins = config.origins
+    app.add_middleware(ErrorBoundaryMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,

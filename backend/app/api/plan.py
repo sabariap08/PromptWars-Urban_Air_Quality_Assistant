@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import cast
 
 from fastapi import APIRouter, Depends, Header
 
-from app.api.deps import Services, get_services, require_auth
+from app.api.deps import Services, get_config, get_services, require_auth
+from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.rate_limit import enforce_llm_limit
 from app.schemas.api import AskOut, AskRequest, PlanOut, PlanRequest, SimulateOut, SimulateRequest
@@ -39,16 +41,23 @@ async def create_plan(
     payload: PlanRequest,
     authorization: str | None = Header(default=None),
     services: Services = Depends(get_services),
+    config: Settings = Depends(get_config),
     _limit: None = Depends(enforce_llm_limit),
 ) -> PlanOut:
-    """Create and persist a plan for an authenticated household.
+    """Create and persist a plan within the configured time budget.
 
     Raises:
-        ApiError: If authentication fails or the LLM rate limit is exceeded.
+        ApiError: If authentication fails, the budget expires, or the LLM limit is exceeded.
 
     """
     await require_auth(household_id, services, authorization)
-    plan = await services.plans.create_plan(household_id, payload.user_note)
+    try:
+        async with asyncio.timeout(config.plan_time_budget_seconds):
+            plan = await services.plans.create_plan(household_id, payload.user_note)
+    except TimeoutError as exc:
+        raise ApiError(
+            504, "PLAN_TIME_BUDGET_EXCEEDED", "Plan generation took too long. Please try again."
+        ) from exc
     return PlanOut.model_validate(plan)
 
 

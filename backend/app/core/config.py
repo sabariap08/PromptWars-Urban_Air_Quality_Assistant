@@ -9,6 +9,29 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_ALLOWED_ORIGINS = (
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+)
+
+
+def _production_missing(config: Settings) -> list[str]:
+    """Return required production settings that are absent or unsafe."""
+    missing = [
+        name
+        for name, value in (
+            ("GROQ_API_KEY", config.groq_api_key),
+            ("GROQ_MODEL", config.groq_model),
+            ("MONGODB_URI", config.mongodb_uri),
+            ("COMMUNITY_HMAC_SECRET", config.community_hmac_secret),
+        )
+        if not value
+    ]
+    if "allowed_origins" not in config.model_fields_set or not config.origins:
+        missing.append("ALLOWED_ORIGINS")
+    if "*" in config.origins:
+        missing.append("ALLOWED_ORIGINS")
+    return missing
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables or a local .env file."""
@@ -18,11 +41,13 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["demo", "production"] = "demo"
-    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    allowed_origins: str = DEFAULT_ALLOWED_ORIGINS
     groq_api_key: str | None = None
     groq_model: str | None = None
     mongodb_uri: str | None = None
     mongodb_db: str = "urban_air"
+    mongodb_server_selection_timeout_ms: int = Field(default=5000, ge=100)
+    mongodb_connect_timeout_ms: int = Field(default=5000, ge=100)
     community_hmac_secret: str | None = None
     k_anonymity_threshold: int = Field(default=5, ge=2)
     forecast_ttl_seconds: int = Field(default=7200, ge=60)
@@ -32,28 +57,20 @@ class Settings(BaseSettings):
     llm_rate_limit_per_minute: int = Field(default=8, ge=1)
     memory_repo_max_entries: int = Field(default=1000, ge=1)
     request_timeout_seconds: float = Field(default=15.0, ge=1.0)
+    plan_time_budget_seconds: float = Field(default=30.0, ge=1.0, le=45.0)
     min_completeness: float = Field(default=0.7, ge=0.0, le=1.0)
     min_improvement: float = Field(default=0.15, ge=0.0)
 
     @model_validator(mode="after")
     def require_production_secrets(self) -> Settings:
-        """Reject production settings that omit any required secret.
+        """Reject production settings that omit secrets or explicit CORS origins.
 
         Raises:
-            ValueError: If production mode lacks a Groq key/model, Mongo URI, or HMAC secret.
+            ValueError: If production mode lacks required settings or uses a wildcard origin.
 
         """
         if self.app_env == "production":
-            missing = [
-                name
-                for name, value in (
-                    ("GROQ_API_KEY", self.groq_api_key),
-                    ("GROQ_MODEL", self.groq_model),
-                    ("MONGODB_URI", self.mongodb_uri),
-                    ("COMMUNITY_HMAC_SECRET", self.community_hmac_secret),
-                )
-                if not value
-            ]
+            missing = _production_missing(self)
             if missing:
                 raise ValueError(
                     "Production mode requires: "

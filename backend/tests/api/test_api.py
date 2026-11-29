@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -228,3 +229,44 @@ def test_llm_route_rate_limit(client: TestClient) -> None:
     assert 429 in statuses
     limited = client.post(endpoint, json={"question": "What next?"}, headers=headers)
     assert limited.json()["error"]["code"] == "RATE_LIMITED"
+
+
+def test_unexpected_error_keeps_cors_and_request_headers(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fail(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("sensitive internal detail")
+
+    monkeypatch.setattr("app.api.deps.create_services", lambda _: client.app.state.services)
+    monkeypatch.setattr(client.app.state.services.air, "get_forecast", fail)
+    response = client.get(
+        "/api/v1/air/forecast?lat=28.6&lon=77.2",
+        headers={"Origin": "http://localhost:5173"},
+    )
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert response.headers["x-request-id"] != "none"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    payload = response.json()
+    assert payload["error"]["code"] == "INTERNAL_ERROR"
+    assert payload["error"]["request_id"] != "none"
+    assert "sensitive internal detail" not in response.text
+
+
+def test_plan_failure_uses_backend_budget(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def slow_plan(*_args: object, **_kwargs: object) -> dict[str, object]:
+        await asyncio.sleep(0.2)
+        return {"household_id": "h"}
+
+    client.app.state.config = client.app.state.config.model_copy(
+        update={"plan_time_budget_seconds": 0.01}
+    )
+    monkeypatch.setattr(client.app.state.services.plans, "create_plan", slow_plan)
+    household = create_household(client)
+    response = client.post(
+        f"/api/v1/households/{household['id']}/plan", json={}, headers=auth(household)
+    )
+    assert response.status_code == 504
+    assert response.json()["error"]["code"] == "PLAN_TIME_BUDGET_EXCEEDED"
