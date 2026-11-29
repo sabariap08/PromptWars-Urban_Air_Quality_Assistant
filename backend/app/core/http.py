@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections import OrderedDict, deque
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from time import monotonic
 
 from fastapi.responses import JSONResponse
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 WINDOW_SECONDS = 60
 
 
-def client_ip(request: Request, trusted_proxies: Sequence[str]) -> str:
+def client_ip(request: Request, trusted_proxies: Collection[str]) -> str:
     """Return the forwarded client address only when the peer proxy is trusted."""
     peer = request.client.host if request.client else "unknown"
     forwarded = request.headers.get("x-forwarded-for", "")
