@@ -23,11 +23,11 @@ $env:PYTHONWARNINGS = 'ignore'
 python scripts/gate.py
 ```
 
-All 22 steps passed with `PASS: full repository gate`. The complete output is preserved outside the repository at `opencode-workspace/quality-review/gate-after-mongo-coverage.log`.
+All 22 steps passed with `PASS: full repository gate`. The complete output is preserved outside the repository at `opencode-workspace/quality-review/gate-after-clean-clone-evidence.log`.
 
 | Step | Check | Result |
 | --- | --- | --- |
-| 1 | Repository size | PASS — 274 tracked files, 1,054,996 bytes, within both limits |
+| 1 | Repository size | PASS — 274 tracked files, 1,055,813 bytes, within both limits |
 | 2 | Backend Ruff check | PASS |
 | 3 | Backend Ruff format | PASS — 146 files already formatted |
 | 4 | Backend Bandit | PASS |
