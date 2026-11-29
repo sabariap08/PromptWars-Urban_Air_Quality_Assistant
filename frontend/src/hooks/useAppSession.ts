@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Tab } from '../types/navigation'
 import { useAppHandlers } from './useAppHandlers'
 import { usePlanData } from './usePlanData'
@@ -11,6 +11,10 @@ import { useStatus } from './useStatus'
  * Failed loads are reported via `error`; failed session writes leave the in-memory session unchanged.
  */
 export function useAppSession() {
+  const focusRequest = useRef(false)
+  const requestFocus = useCallback(() => {
+    focusRequest.current = true
+  }, [])
   const { session, save, clear } = useSession()
   const { household, forecast, plan, error, setError, loading, loadedKey, loadFor, clearData } =
     usePlanData()
@@ -25,8 +29,8 @@ export function useAppSession() {
     setQuestion,
     setTab,
     loadedKey,
+    requestFocus,
   })
-
   useEffect(() => {
     if (!session) {
       loadedKey.current = null
@@ -53,5 +57,6 @@ export function useAppSession() {
     handleCreated,
     handleReset,
     handleWhy,
+    focusRequest,
   }
 }

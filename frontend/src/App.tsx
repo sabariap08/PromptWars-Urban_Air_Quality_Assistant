@@ -3,6 +3,7 @@ import { AppNotices } from './components/AppNotices'
 import { AppPanels } from './components/AppPanels'
 import { OnboardingForm } from './features/onboarding/OnboardingForm'
 import { useAppSession } from './hooks/useAppSession'
+import { useSectionAnnouncements } from './hooks/useSectionAnnouncements'
 
 /**
  * Root application shell handling onboarding, status messaging and tabbed panels.
@@ -24,8 +25,10 @@ export function App() {
     handleCreated,
     handleReset,
     handleWhy,
+    focusRequest,
   } = useAppSession()
   const ready = household !== null && session !== null
+  useSectionAnnouncements({ ready, tab, focusRequest })
 
   return (
     <div className="app">

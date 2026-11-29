@@ -11,11 +11,12 @@ type Params = {
   setQuestion: (question: string) => void
   setTab: (tab: Tab) => void
   loadedKey: MutableRefObject<string | null>
+  requestFocus: () => void
 }
 
 /**
  * Builds stable session and assistant handlers for the app shell.
- * @param params - Session mutators, view setters, error setter and load dedupe ref.
+ * @param params - Session mutators, view setters, error setter, load dedupe ref and focus request.
  * @returns `handleCreated`, `handleReset` and `handleWhy` callbacks.
  * Missing tokens are reported through `setError` instead of saving a partial session.
  */
@@ -27,6 +28,7 @@ export function useAppHandlers({
   setQuestion,
   setTab,
   loadedKey,
+  requestFocus,
 }: Params) {
   const handleCreated = useCallback(
     (created: Household) => {
@@ -36,8 +38,9 @@ export function useAppHandlers({
       }
       save({ id: created.id, token: created.token })
       loadedKey.current = null
+      requestFocus()
     },
-    [save, setError, loadedKey],
+    [save, setError, loadedKey, requestFocus],
   )
 
   const handleReset = useCallback(() => {
@@ -46,14 +49,16 @@ export function useAppHandlers({
     setTab('plan')
     setQuestion('')
     loadedKey.current = null
-  }, [clear, clearData, setTab, setQuestion, loadedKey])
+    requestFocus()
+  }, [clear, clearData, setTab, setQuestion, loadedKey, requestFocus])
 
   const handleWhy = useCallback(
     (item: Recommendation) => {
       setQuestion(`Why this recommendation? ${item.action}`)
       setTab('assistant')
+      requestFocus()
     },
-    [setQuestion, setTab],
+    [setQuestion, setTab, requestFocus],
   )
 
   return { handleCreated, handleReset, handleWhy }

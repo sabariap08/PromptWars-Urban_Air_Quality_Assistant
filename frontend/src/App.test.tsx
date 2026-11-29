@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { App } from './App'
+import { plan as planFixture } from './test/fixtures'
 
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -118,34 +119,7 @@ describe('App', () => {
       warnings: [],
       timezone: 'Asia/Kolkata',
     }
-    const plan = {
-      id: 'p1',
-      household_id: 'h1',
-      generated_at: '2026-11-27T00:00:00Z',
-      location: {},
-      data_notes: { label: 'AQI', outlook: 'Stable' },
-      aqi: forecast.aqi,
-      recommendations: [],
-      impact: {
-        baseline_exposure: { low: 1, high: 2 },
-        plan_exposure: { low: 1, high: 2 },
-        relative_change: { low: 0, high: 0 },
-        co2e_avoided_g: { low: 0, high: 0 },
-        weekly_exposure_saving: { low: 0, high: 0 },
-        uncertain_benefit: false,
-        assumptions: [],
-        limitations: [],
-      },
-      narration: {
-        summary: 'ok',
-        items: [],
-        caveats: [],
-        followups: [],
-        mode: 'fallback',
-        reason_code: null,
-      },
-      status: {},
-    }
+    const plan = planFixture
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith('/status')) return statusResponse()
       if (url.includes('/households/h1/plan')) return json(plan)
@@ -180,6 +154,7 @@ describe('App', () => {
       'aria-selected',
       'true',
     )
+    expect(document.title).toBe('Simulator | Urban Air Quality Assistant')
     await Promise.resolve()
     expect(fetchMock).toHaveBeenCalledTimes(4)
 
@@ -193,5 +168,24 @@ describe('App', () => {
 
     const results = await axe(document.body, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations.filter((v) => v.id !== 'region')).toEqual([])
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Today', hidden: true }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Why this recommendation?' })[0])
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Assistant' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    )
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.getElementById('main-content')),
+    )
+    expect(document.title).toBe('Assistant | Urban Air Quality Assistant')
+
+    await userEvent.click(screen.getByRole('button', { name: 'New household' }))
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.getElementById('main-content')),
+    )
+    expect(document.title).toBe('Urban Air Quality Assistant')
   })
 })
