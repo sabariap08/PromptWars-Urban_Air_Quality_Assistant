@@ -47,6 +47,14 @@ def test_api_base_returns_links(client: TestClient) -> None:
     assert body["status"] == "/api/v1/status"
 
 
+def test_community_summary_openapi_contract_is_typed(client: TestClient) -> None:
+    schema = client.get("/openapi.json").json()
+    response = schema["paths"]["/api/v1/community/{code}/summary"]["get"]["responses"]["200"]
+    assert response["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/CommunitySummary"
+    }
+
+
 def test_docs_csp_allows_swagger_ui_assets(client: TestClient) -> None:
     response = client.get("/docs")
     assert response.status_code == 200

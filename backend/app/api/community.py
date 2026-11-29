@@ -5,13 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Header, Response
 
 from app.api.deps import Services, get_services, require_auth
-from app.schemas.api import PledgeOut, PledgeRequest
+from app.schemas.api import CommunitySummary, PledgeOut, PledgeRequest
 
 router = APIRouter(tags=["community"])
 
 
-@router.get("/community/{code}/summary", response_model=dict[str, object])
-async def summary(code: str, services: Services = Depends(get_services)) -> dict[str, object]:
+@router.get("/community/{code}/summary", response_model=CommunitySummary)
+async def summary(code: str, services: Services = Depends(get_services)) -> CommunitySummary:
     """Return the k-anonymous community summary for a community code.
 
     Args:
@@ -22,8 +22,7 @@ async def summary(code: str, services: Services = Depends(get_services)) -> dict
         A JSON-safe summary that hides counts below the anonymity threshold.
 
     """
-    result = await services.community.summary(code)
-    return result.model_dump(mode="json")
+    return await services.community.summary(code)
 
 
 @router.post("/households/{household_id}/pledges", response_model=PledgeOut)
