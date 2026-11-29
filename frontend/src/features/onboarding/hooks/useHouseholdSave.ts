@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ApiError, createHousehold } from '../../../api/client'
 import type { Household } from '../../../types/api'
 import type { useHouseholdDraft } from '../hooks/useHouseholdDraft'
+import type { FieldError } from '../validation/validateHouseholdDraft'
 import { validateHouseholdDraft } from '../validation/validateHouseholdDraft'
 
 type Draft = ReturnType<typeof useHouseholdDraft>
@@ -10,10 +11,10 @@ type Draft = ReturnType<typeof useHouseholdDraft>
  * Validates and submits a household draft.
  * @param draft - Controlled draft state from `useHouseholdDraft`.
  * @param onCreated - Callback receiving a successfully created household.
- * @returns Error text, busy state and a submit callback; failures become `error`.
+ * @returns Typed errors, busy state and a submit callback.
  */
 export function useHouseholdSave(draft: Draft, onCreated: (h: Household) => void) {
-  const [error, setError] = useState('')
+  const [errors, setErrors] = useState<FieldError[]>([])
   const [busy, setBusy] = useState(false)
 
   async function submit() {
@@ -27,19 +28,21 @@ export function useHouseholdSave(draft: Draft, onCreated: (h: Household) => void
       communityCode: draft.communityCode,
     })
     if (!result.ok) {
-      setError(result.error)
+      setErrors(result.errors)
       return
     }
     setBusy(true)
-    setError('')
+    setErrors([])
     try {
       onCreated(await createHousehold(result.value))
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not save the household.')
+      const code = caught instanceof ApiError ? caught.code : 'SAVE_FAILED'
+      const message = caught instanceof ApiError ? caught.message : 'Could not save the household.'
+      setErrors([{ field: 'form', code, message }])
     } finally {
       setBusy(false)
     }
   }
 
-  return { error, setError, busy, submit }
+  return { errors, setErrors, busy, submit }
 }

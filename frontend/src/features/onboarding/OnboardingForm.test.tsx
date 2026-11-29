@@ -27,6 +27,7 @@ describe('OnboardingForm', () => {
       0,
     )
     expect(screen.getByLabelText(/^Place$/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveFocus()
   })
 
   it('has no basic axe violations', async () => {

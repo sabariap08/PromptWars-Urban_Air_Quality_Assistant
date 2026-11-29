@@ -54,17 +54,26 @@ describe('validateHouseholdDraft', () => {
       ...base,
       members: [base.members[0], { ...base.members[0] }],
     })
-    expect(result).toMatchObject({ ok: false, error: /unique short name/ })
+    expect(result).toMatchObject({
+      ok: false,
+      errors: [{ field: 'members', code: 'MEMBER_IDS', message: /unique short name/ }],
+    })
   })
   it('rejects bad routine time', () => {
     const result = validateHouseholdDraft({
       ...base,
       routines: [{ ...base.routines[0], usual_start: '9:00' }],
     })
-    expect(result).toMatchObject({ ok: false, error: /HH:MM/ })
+    expect(result).toMatchObject({
+      ok: false,
+      errors: [{ field: 'routines', code: 'ROUTINE_TIME', message: /HH:MM/ }],
+    })
   })
   it('rejects bad community code', () => {
     const result = validateHouseholdDraft({ ...base, communityCode: 'bad code!' })
-    expect(result).toMatchObject({ ok: false, error: /Community code/ })
+    expect(result).toMatchObject({
+      ok: false,
+      errors: [{ field: 'community', code: 'COMMUNITY_CODE', message: /Community code/ }],
+    })
   })
 })
