@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { IndoorView } from './IndoorView'
 import { household } from '../../test/fixtures'
+import { indoorAudit } from '../../api/client'
 
 vi.mock('../../api/client', () => ({
   ApiError: class ApiError extends Error {},
@@ -26,6 +27,15 @@ vi.mock('../../api/client', () => ({
 }))
 
 describe('IndoorView accessibility', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('defers the audit while inactive', () => {
+    render(<IndoorView household={household} active={false} />)
+    expect(indoorAudit).not.toHaveBeenCalled()
+  })
+
   it('has no basic axe violations', async () => {
     const { container } = render(<IndoorView household={household} />)
     await waitFor(() => expect(screen.getByText(/Open windows/)).toBeInTheDocument())

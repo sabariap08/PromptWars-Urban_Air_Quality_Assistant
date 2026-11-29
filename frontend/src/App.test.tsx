@@ -168,13 +168,28 @@ describe('App', () => {
     expect(screen.getByRole('tab', { name: 'Today' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('tabpanel', { hidden: true }).length).toBeGreaterThan(1)
 
-    const callsBefore = fetchMock.mock.calls.length
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      '/api/v1/status',
+      '/api/v1/households/h1',
+      '/api/v1/air/forecast?lat=28.6&lon=77.2',
+      '/api/v1/households/h1/plan',
+    ])
     await userEvent.click(screen.getByRole('tab', { name: 'Simulator', hidden: true }))
     expect(screen.getByRole('tab', { name: 'Simulator', hidden: true })).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(fetchMock.mock.calls.length).toBe(callsBefore)
+    await Promise.resolve()
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+
+    const auditCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('/indoor/audit'))
+    await userEvent.click(screen.getByRole('tab', { name: 'Indoor', hidden: true }))
+    await waitFor(() => expect(auditCalls()).toHaveLength(1))
+    await userEvent.click(screen.getByRole('tab', { name: 'Today', hidden: true }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Indoor', hidden: true }))
+    expect(auditCalls()).toHaveLength(1)
 
     const results = await axe(document.body, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations.filter((v) => v.id !== 'region')).toEqual([])

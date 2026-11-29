@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, communitySummary, pledge } from '../../../api/client'
 import type { CommunitySummary } from '../../../types/api'
+
+const CODE_PATTERN = /^[A-Za-z0-9_-]{4,24}$/
 
 const ACTIONS = [
   'IN-VENT-001',
@@ -16,12 +18,14 @@ const ACTIONS = [
  * @param householdId - Household identifier for pledge calls.
  * @param token - Access token for private calls.
  * @param householdCode - Initial community code.
+ * @param active - Whether the containing tab panel is visible.
  * @returns Controlled form values, status text and a submit callback; API failures become `error`.
  */
 export function useCommunityPledge(
   householdId: string,
   token: string,
   householdCode: string | null,
+  active = true,
 ) {
   const [code, setCode] = useState(householdCode ?? '')
   const [action, setAction] = useState(ACTIONS[0])
@@ -29,20 +33,22 @@ export function useCommunityPledge(
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-
+  const loadedCode = useRef('')
   const load = useCallback(async () => {
-    if (!/^[A-Za-z0-9_-]{4,24}$/.test(code)) return
+    if (!CODE_PATTERN.test(code)) return
     try {
-      setSummary(await communitySummary(code))
+      const loaded = await communitySummary(code)
+      setSummary(loaded)
+      loadedCode.current = code
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Community summary failed.')
     }
   }, [code])
 
   useEffect(() => {
+    if (!active || !CODE_PATTERN.test(code) || loadedCode.current === code) return
     void load()
-  }, [load])
-
+  }, [active, code, load])
   async function submit() {
     setBusy(true)
     setError('')

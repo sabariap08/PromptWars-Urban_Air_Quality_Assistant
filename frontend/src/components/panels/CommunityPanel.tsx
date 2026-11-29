@@ -28,6 +28,7 @@ export function CommunityPanel({ tab, session, householdCode }: Props) {
           householdId={session.id}
           token={session.token}
           householdCode={householdCode}
+          active={tab === 'community'}
         />
       ) : null}
     </section>

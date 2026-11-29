@@ -18,7 +18,7 @@ export function IndoorPanel({ tab, household }: Props) {
       aria-labelledby="tab-indoor"
       hidden={tab !== 'indoor'}
     >
-      <IndoorView household={household} />
+      <IndoorView household={household} active={tab === 'indoor'} />
     </section>
   )
 }
