@@ -15,9 +15,17 @@ type DraftInput = {
 }
 
 function validateLocation(input: DraftInput): string | null {
-  const latitude = Number(input.lat)
-  const longitude = Number(input.lon)
-  if (!input.displayName.trim() || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+  const lat = input.lat.trim()
+  const lon = input.lon.trim()
+  const latitude = Number(lat)
+  const longitude = Number(lon)
+  if (
+    !input.displayName.trim() ||
+    !lat ||
+    !lon ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
     return 'Enter a place name and valid coordinates.'
   }
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {

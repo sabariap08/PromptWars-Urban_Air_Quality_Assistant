@@ -40,9 +40,14 @@ describe('validateHouseholdDraft', () => {
     expect(result.ok).toBe(true)
     if (result.ok) expect(result.value.location.display_name).toBe('Delhi')
   })
-  it('rejects invalid coordinates', () => {
-    const result = validateHouseholdDraft({ ...base, lat: '999' })
-    expect(result).toMatchObject({ ok: false, error: /outside valid ranges/ })
+  it.each([
+    ['out-of-range', '999', base.lon],
+    ['blank latitude', '', base.lon],
+    ['blank longitude', base.lat, ''],
+    ['whitespace', '   ', '77.2'],
+  ])('rejects %s coordinates', (_label, lat, lon) => {
+    const result = validateHouseholdDraft({ ...base, lat, lon })
+    expect(result.ok).toBe(false)
   })
   it('rejects duplicate member ids', () => {
     const result = validateHouseholdDraft({
