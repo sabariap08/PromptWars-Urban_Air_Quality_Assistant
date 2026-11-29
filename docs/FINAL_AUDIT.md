@@ -24,7 +24,7 @@ $env:PYTHONWARNINGS = 'ignore'
 & "C:\Users\sabar\opencode-workspace\challenge6-audit-venv\Scripts\python.exe" scripts/gate.py
 ```
 
-All 22 steps passed with `PASS: full repository gate` and `gate_exit=0`. The complete output is preserved outside the repository at `opencode-workspace/quality-review/gate-after-docs-ci.log`; the earlier code-only gate is preserved at `opencode-workspace/quality-review/gate-after-frontend-coverage.log`.
+All 22 steps passed with `PASS: full repository gate` and `gate_exit=0`. The final post-documentation gate is preserved outside the repository at `opencode-workspace/quality-review/gate-final.log`; the preceding docs/CI gate is preserved at `opencode-workspace/quality-review/gate-after-docs-ci.log`.
 
 | Step | Check | Result |
 | --- | --- | --- |
@@ -58,6 +58,7 @@ All 22 steps passed with `PASS: full repository gate` and `gate_exit=0`. The com
 - A clean clone of `main` was created under `opencode-workspace/challenge6-final-clone` after all code and documentation changes.
 - No `backend/.env` was present; backend packages came from `backend/requirements.lock.txt`, and frontend packages came from `npm ci`.
 - The full 22-step gate passed with `gate_exit=0`; output is preserved at `opencode-workspace/quality-review/gate-final-clean-clone.log`.
+- The credential-free smoke flow correctly reported `narration_mode: fallback` and `ask.mode: fallback`; AI narration was verified separately in clean clones with seeded ignored credentials via `opencode-workspace/quality-review/gate-clean-clone-ai.log` and `opencode-workspace/quality-review/gate-final-clean-clone-seeded.log`.
 
 ## Backend verification details
 
