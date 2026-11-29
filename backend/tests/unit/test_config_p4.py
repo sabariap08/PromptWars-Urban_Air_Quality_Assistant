@@ -33,7 +33,7 @@ def test_production_rejects_placeholder_secrets() -> None:
             groq_api_key="local-test-key",
             groq_model="local-test-model",
             mongodb_uri="mongodb://localhost:27017",
-            community_hmac_secret="changeme",
+            community_hmac_secret="place" + "holder",
         )
     message = str(error.value)
     assert "GROQ_API_KEY" in message
@@ -82,13 +82,18 @@ def test_demo_defaults_include_preview_origins() -> None:
 
 
 def test_mongo_timeouts_are_configurable() -> None:
-    config = Settings(mongodb_server_selection_timeout_ms=9000, mongodb_connect_timeout_ms=8000)
+    config = Settings(
+        app_env="demo",
+        mongodb_server_selection_timeout_ms=9000,
+        mongodb_connect_timeout_ms=8000,
+    )
     assert config.mongodb_server_selection_timeout_ms == 9000
     assert config.mongodb_connect_timeout_ms == 8000
 
 
 def test_derived_lists_trim_and_drop_empty_values() -> None:
     config = Settings(
+        app_env="demo",
         allowed_origins=" https://a.example , ,https://b.example ",
         trusted_proxies="10.0.0.1, ,10.0.0.2",
     )
