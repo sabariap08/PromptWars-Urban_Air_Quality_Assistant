@@ -54,7 +54,7 @@ Individual targets and raw equivalents:
 
 ```powershell
 make backend-test                         # cd backend; python -m pytest -q
-make backend-lint                         # cd backend; ruff check .; ruff format --check .
+make backend-lint                         # cd backend; ruff check .; ruff format --check .; python -m bandit -q -r app
 make backend-typecheck                    # cd backend; mypy app
 make backend-quality                      # cd backend; python -m scripts.audit_quality; python -m scripts.audit_statements; python -m radon cc -n C app; python -m pylint --disable=all --enable=duplicate-code app
 make backend-coverage                     # cd backend; python -m pytest -q --cov=app --cov-report=term --cov-fail-under=96

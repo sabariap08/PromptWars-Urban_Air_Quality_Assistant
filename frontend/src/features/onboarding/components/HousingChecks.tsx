@@ -17,15 +17,15 @@ export function HousingChecks({ housing, onChange }: Props) {
     <fieldset>
       <legend>Indoor sources and controls</legend>
       <div className="check-grid">
-        {CHECKS.map(([key, label]) => (
-          <label className="checkbox" key={key} htmlFor={`housing-${key}`}>
+        {CHECKS.map((check) => (
+          <label className="checkbox" key={check.key} htmlFor={`housing-${check.key}`}>
             <input
-              id={`housing-${key}`}
+              id={`housing-${check.key}`}
               type="checkbox"
-              checked={housing[key]}
-              onChange={(event) => onChange({ ...housing, [key]: event.target.checked })}
+              checked={check.isChecked(housing)}
+              onChange={(event) => onChange(check.withValue(housing, event.target.checked))}
             />
-            {label}
+            {check.label}
           </label>
         ))}
       </div>

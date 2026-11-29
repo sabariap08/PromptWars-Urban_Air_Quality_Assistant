@@ -20,7 +20,12 @@ def steps() -> list[Step]:
     return [
         ("Repo size", ROOT, [PYTHON, "scripts/check_repo_size.py"]),
         ("Backend ruff check", BACKEND, [PYTHON, "-m", "ruff", "check", "."]),
-        ("Backend ruff format", BACKEND, [PYTHON, "-m", "ruff", "format", "--check", "."]),
+        (
+            "Backend ruff format",
+            BACKEND,
+            [PYTHON, "-m", "ruff", "format", "--check", "."],
+        ),
+        ("Backend bandit", BACKEND, [PYTHON, "-m", "bandit", "-q", "-r", "app"]),
         ("Backend mypy", BACKEND, [PYTHON, "-m", "mypy", "app"]),
         (
             "Backend architecture",
@@ -33,7 +38,11 @@ def steps() -> list[Step]:
             [PYTHON, "-m", "vulture", "app", "tests", "scripts/vulture_whitelist.py"],
         ),
         ("Backend quality audit", BACKEND, [PYTHON, "-m", "scripts.audit_quality"]),
-        ("Backend statement audit", BACKEND, [PYTHON, "-m", "scripts.audit_statements"]),
+        (
+            "Backend statement audit",
+            BACKEND,
+            [PYTHON, "-m", "scripts.audit_statements"],
+        ),
         (
             "Backend radon complexity",
             BACKEND,

@@ -11,13 +11,16 @@ function lastIndexAtOrBefore(hours: ForecastHour[], timeMs: number): number {
   return found
 }
 
+function isoTimestampPrefix(label: string): string | undefined {
+  const shaped = label.length >= 16 && label[4] === '-' && label[7] === '-' && label[10] === 'T'
+  return shaped ? label.slice(0, 19) : undefined
+}
+
 function indexFromNowLabel(hours: ForecastHour[], nowLabel?: string | null): number {
   if (!nowLabel) return -1
   const exact = hours.findIndex((hour) => hour.timestamp === nowLabel)
   if (exact >= 0) return exact
-  const iso = nowLabel.match(
-    /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?/,
-  )?.[0]
+  const iso = isoTimestampPrefix(nowLabel)
   for (const candidate of [nowLabel, iso]) {
     if (!candidate) continue
     const parsed = Date.parse(candidate)

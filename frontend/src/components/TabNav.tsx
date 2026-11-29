@@ -10,7 +10,7 @@ type Props = { tab: Tab; onSelect: (tab: Tab) => void }
  * @returns A labelled tablist; arrow keys wrap around and Home/End jump to the ends.
  */
 export function TabNav({ tab, onSelect }: Props) {
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const tabRefs = useRef(new Map<Tab, HTMLButtonElement>())
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number
@@ -20,8 +20,10 @@ export function TabNav({ tab, onSelect }: Props) {
     else if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
     else return
     event.preventDefault()
-    onSelect(TABS[next].id)
-    tabRefs.current[next]?.focus()
+    const target = TABS.at(next)
+    if (!target) return
+    onSelect(target.id)
+    tabRefs.current.get(target.id)?.focus()
   }
 
   return (
@@ -30,7 +32,8 @@ export function TabNav({ tab, onSelect }: Props) {
         <button
           key={item.id}
           ref={(el) => {
-            tabRefs.current[index] = el
+            if (el) tabRefs.current.set(item.id, el)
+            else tabRefs.current.delete(item.id)
           }}
           id={`tab-${item.id}`}
           type="button"

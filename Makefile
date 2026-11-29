@@ -14,6 +14,7 @@ backend-test:
 backend-lint:
 	cd $(BACKEND) && ruff check .
 	cd $(BACKEND) && ruff format --check .
+	cd $(BACKEND) && python -m bandit -q -r app
 
 backend-typecheck:
 	cd $(BACKEND) && mypy app

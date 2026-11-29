@@ -1,5 +1,6 @@
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
+import security from 'eslint-plugin-security'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
@@ -8,9 +9,10 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     extends: [...tseslint.configs.strict],
-    plugins: { 'react-hooks': reactHooks },
+    plugins: { 'react-hooks': reactHooks, security },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      ...security.configs.recommended.rules,
       '@typescript-eslint/no-explicit-any': 'error',
       complexity: ['error', 10],
       'max-lines': ['error', { max: 150, skipBlankLines: false, skipComments: false }],

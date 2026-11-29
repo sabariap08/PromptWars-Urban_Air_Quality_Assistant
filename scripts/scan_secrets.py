@@ -17,8 +17,23 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
             r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
         ),
     ),
-    ("GITHUB_TOKEN", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b")),
+    (
+        "GITHUB_TOKEN",
+        re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b"),
+    ),
     ("HUGGINGFACE_TOKEN", re.compile(r"\bhf_[A-Za-z0-9]{20,}\b")),
+    ("AWS_ACCESS_KEY", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
+    ("SLACK_TOKEN", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
+    ("GOOGLE_API_KEY", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    (
+        "JWT",
+        re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    ),
+    ("NPM_TOKEN", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
+    (
+        "PRIVATE_KEY",
+        re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
+    ),
 ]
 
 
@@ -28,7 +43,11 @@ def tracked_paths() -> list[str]:
         check=True,
         stdout=subprocess.PIPE,
     )
-    return [item.decode("utf-8", "surrogateescape") for item in result.stdout.split(b"\0") if item]
+    return [
+        item.decode("utf-8", "surrogateescape")
+        for item in result.stdout.split(b"\0")
+        if item
+    ]
 
 
 def main() -> int:
@@ -42,6 +61,7 @@ def main() -> int:
         except FileNotFoundError:
             result = subprocess.run(
                 ["git", "show", f"HEAD:{path}"],
+                check=False,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
             )
