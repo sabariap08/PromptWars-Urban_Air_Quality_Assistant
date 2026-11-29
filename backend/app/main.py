@@ -24,6 +24,15 @@ from app.core.rate_limit import install_rate_limiting
 MONGO_INDEX_ERROR = "MongoDB indexes could not be created"
 
 
+def _validate_startup_config(config: Settings) -> None:
+    """Reject production startup settings that omit required operator values."""
+    if config.app_env != "production":
+        return
+    missing = _production_missing(config)
+    if missing:
+        raise RuntimeError("Production configuration requires: " + ", ".join(missing))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialize services and MongoDB indexes, then close the HTTP client on shutdown.
@@ -33,10 +42,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     """
     config: Settings = app.state.config
-    if config.app_env == "production":
-        missing = _production_missing(config)
-        if missing:
-            raise RuntimeError("Production configuration requires: " + ", ".join(missing))
+    _validate_startup_config(config)
     services = create_services(config)
     if services.mongo_client is not None:
         try:
