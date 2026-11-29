@@ -24,7 +24,7 @@ Backend:
 
 ```powershell
 cd backend
-python -m pip install -e ".[dev]"
+python -m pip install -r requirements.lock.txt
 python -m uvicorn app.main:app --reload
 ```
 

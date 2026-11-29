@@ -6,7 +6,7 @@ FRONTEND := frontend
 setup: backend-install frontend-install
 
 backend-install:
-	cd $(BACKEND) && python -m pip install -e ".[dev]"
+	cd $(BACKEND) && python -m pip install -r requirements.lock.txt
 
 backend-test:
 	cd $(BACKEND) && python -m pytest -q
