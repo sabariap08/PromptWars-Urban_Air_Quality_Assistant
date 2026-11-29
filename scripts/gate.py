@@ -64,6 +64,7 @@ def steps() -> list[Step]:
                 "--cov=app",
                 "--cov-report=term",
                 "--cov-fail-under=96",
+                "--cov-precision=2",
             ],
         ),
         ("Backend smoke flow", BACKEND, [PYTHON, "-m", "scripts.smoke_flow"]),
