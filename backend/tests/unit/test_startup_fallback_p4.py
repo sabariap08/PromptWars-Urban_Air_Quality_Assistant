@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from types import SimpleNamespace
 from typing import Any
 
@@ -64,12 +65,11 @@ def test_production_startup_closes_resources_when_index_creation_fails(
         groq_api_key="local-test-key",
         groq_model="local-test-model",
         mongodb_uri="mongodb://localhost:27017",
-        community_hmac_secret="local-test-secret",
+        community_hmac_secret=secrets.token_urlsafe(16),
     )
     app = app_main.create_app(config)
-    with pytest.raises(RuntimeError, match="MongoDB indexes") as startup_error:
-        with TestClient(app):
-            pass
+    with pytest.raises(RuntimeError, match="MongoDB indexes") as startup_error, TestClient(app):
+        pass
     assert str(startup_error.value) == app_main.MONGO_INDEX_ERROR
     assert services[0].mongo_client.closed is True
     assert services[0].http_client.is_closed is True

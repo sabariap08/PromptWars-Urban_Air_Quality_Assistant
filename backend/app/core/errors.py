@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.logging import request_id
 
+
 class ApiError(Exception):
     """An expected error that is safe to expose to clients."""
 
