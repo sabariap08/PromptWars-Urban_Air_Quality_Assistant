@@ -68,6 +68,19 @@ def test_grounded_text_accepts_percentage_equivalent() -> None:
     assert grounded_text("Forecast completeness is 90%.", allowed_numbers(BUNDLE), [])
 
 
+def test_allowed_ordinals_come_from_supplied_items() -> None:
+    bundle = BUNDLE.model_copy(update={"items": [BUNDLE.items[0]] * 3})
+    allowed = allowed_numbers(bundle)
+    assert {"1", "2", "3"}.issubset(allowed)
+    assert "7" not in allowed
+
+
+def test_validate_narration_rejects_invented_ordinal() -> None:
+    output, reason = validate_narration(narration("The 7th item is best."), BUNDLE, [])
+    assert output is None
+    assert reason == "UNGROUNDED_TEXT"
+
+
 def test_validate_narration_accepts_percentage_equivalent() -> None:
     output, reason = validate_narration(narration("Forecast completeness is 90%."), BUNDLE, [])
     assert reason is None

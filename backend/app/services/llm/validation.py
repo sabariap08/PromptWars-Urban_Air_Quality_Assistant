@@ -65,11 +65,11 @@ def _fraction_percentages(value: object) -> set[str]:
 
 
 def allowed_numbers(bundle: AnalysisBundle) -> set[str]:
-    """Return numbers allowed in model text from the bundle and small ordinals."""
+    """Return numbers allowed in model text from the bundle and supplied item ordinals."""
     facts = bundle.model_dump(mode="json")
     allowed = numbers_in(facts)
     allowed.update(_fraction_percentages(facts))
-    allowed.update(str(number) for number in range(0, 11))
+    allowed.update(str(index) for index in range(1, len(bundle.items) + 1))
     return allowed
 
 
