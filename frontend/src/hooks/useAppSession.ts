@@ -16,8 +16,7 @@ export function useAppSession() {
     focusRequest.current = true
   }, [])
   const { session, save, clear } = useSession()
-  const { household, forecast, plan, error, setError, loading, loadedKey, loadFor, clearData } =
-    usePlanData()
+  const { household, forecast, plan, error, setError, loading, loadFor, clearData } = usePlanData()
   const status = useStatus()
   const [tab, setTab] = useState<Tab>('plan')
   const [question, setQuestion] = useState('')
@@ -28,19 +27,12 @@ export function useAppSession() {
     setError,
     setQuestion,
     setTab,
-    loadedKey,
     requestFocus,
   })
   useEffect(() => {
-    if (!session) {
-      loadedKey.current = null
-      return
-    }
-    const key = `${session.id}:${session.token}`
-    if (loadedKey.current === key) return
-    loadedKey.current = key
+    if (!session) return
     void loadFor(session.id, session.token)
-  }, [session, loadedKey, loadFor])
+  }, [session, loadFor])
 
   return {
     session,

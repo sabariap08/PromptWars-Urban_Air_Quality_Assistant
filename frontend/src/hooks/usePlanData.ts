@@ -3,11 +3,7 @@ import { loadPlanBundle } from '../features/plan/loadPlanBundle'
 import type { Forecast, Household, Plan } from '../types/api'
 import { useCallback, useRef, useState } from 'react'
 
-/**
- * Owns the loaded household, forecast and plan snapshot for the active session.
- * @returns State setters plus `loadFor`, `clearData`, and the dedupe key ref.
- * Failures are reported through `error`; partial data is cleared.
- */
+/** Owns the active session snapshot; failures are reported and only successful loads are deduped. */
 export function usePlanData() {
   const [household, setHousehold] = useState<Household | null>(null)
   const [forecast, setForecast] = useState<Forecast | null>(null)
@@ -17,6 +13,8 @@ export function usePlanData() {
   const loadedKey = useRef<string | null>(null)
 
   const loadFor = useCallback(async (id: string, token: string) => {
+    const key = `${id}:${token}`
+    if (loadedKey.current === key) return
     setLoading(true)
     setError('')
     try {
@@ -24,7 +22,9 @@ export function usePlanData() {
       setHousehold(loaded.household)
       setForecast(loaded.forecast)
       setPlan(loaded.plan)
+      loadedKey.current = key
     } catch (caught) {
+      loadedKey.current = null
       setError(caught instanceof ApiError ? caught.message : 'Could not load this household.')
       setHousehold(null)
       setPlan(null)
@@ -47,7 +47,6 @@ export function usePlanData() {
     error,
     setError,
     loading,
-    loadedKey,
     loadFor,
     clearData,
   }
