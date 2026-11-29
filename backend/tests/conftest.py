@@ -104,8 +104,7 @@ def client(
         yield test_client
 
 
-def household_body(pm: float = 120.0) -> dict[str, Any]:
-    del pm
+def household_body() -> dict[str, Any]:
     return {
         "location": {"display_name": "Delhi", "lat": 28.65, "lon": 77.23},
         "members": [

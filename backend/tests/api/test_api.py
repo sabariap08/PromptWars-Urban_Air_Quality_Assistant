@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
+from app.core.rate_limit import limiter
 from app.main import create_app
 from tests.conftest import household_body
 
@@ -238,8 +239,10 @@ def test_indoor_audit_and_community_privacy(client: TestClient) -> None:
 def test_household_update_failure_uses_conflict_taxonomy(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def fail_update(*_args: object) -> None:
-        return None
+    calls: list[tuple[str, dict[str, object]]] = []
+
+    async def fail_update(household_id: str, updated: dict[str, object]) -> None:
+        calls.append((household_id, updated))
 
     household = create_household(client)
     monkeypatch.setattr(client.app.state.services.repositories.households, "update", fail_update)
@@ -250,6 +253,9 @@ def test_household_update_failure_uses_conflict_taxonomy(
     )
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "UPDATE_FAILED"
+    assert len(calls) == 1
+    assert calls[0][0] == household["id"]
+    assert calls[0][1]["community_code"] == household_body()["community_code"]
 
 
 def test_error_envelope_never_leaks_internals(client: TestClient) -> None:
@@ -267,12 +273,16 @@ def test_llm_route_rate_limit(client: TestClient) -> None:
     household = create_household(client)
     endpoint = f"/api/v1/households/{household['id']}/ask"
     headers = auth(household)
+    planned = client.post(f"/api/v1/households/{household['id']}/plan", json={}, headers=headers)
+    assert planned.status_code == 200
+    limiter.reset()
     statuses = [
         client.post(endpoint, json={"question": "What should I do?"}, headers=headers).status_code
         for _ in range(4)
     ]
-    assert 429 in statuses
+    assert statuses == [200, 200, 200, 429]
     limited = client.post(endpoint, json={"question": "What next?"}, headers=headers)
+    assert limited.status_code == 429
     assert limited.json()["error"]["code"] == "RATE_LIMITED"
 
 

@@ -30,11 +30,6 @@ from app.services.llm.contracts import AnalysisBundle, DataNotes, Strict
 from tests.conftest import reset_limits
 from tests.integration.test_mongo import pytestmark
 
-
-class _State:
-    startup_warning: str
-
-
 _WHITELIST = (
     get_household,
     replace_household,
@@ -42,7 +37,6 @@ _WHITELIST = (
     api_base,
     favicon,
     root,
-    _State.startup_warning,
     object().__module__,
     Settings.model_config,
     Settings.require_production_secrets,
@@ -88,7 +82,6 @@ _WHITELIST = (
     HealthOut.version,
     HistoryOut.total_shown,
     Member.age_band,
-    Routine.flexible,
     Housing.ventilation,
     Housing.gaps,
     Housing.cooking_fuel,
@@ -102,8 +95,6 @@ _WHITELIST = (
     HouseholdOut.updated_at,
     HouseholdOut.last_seen_at,
     HouseholdOut.timezone_defaulted,
-    LocationResult.latitude,
-    LocationResult.longitude,
     LocationResult.country,
     LocationResult.admin1,
     PlanOut.generated_at_label,

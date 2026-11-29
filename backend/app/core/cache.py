@@ -6,7 +6,7 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Awaitable, Callable, Hashable
-from typing import TypeVar
+from typing import TypeVar, cast
 
 from cachetools import TTLCache
 
@@ -38,7 +38,7 @@ class AsyncTTLCache:
         """
         cached = self._store.get(key)
         if cached is not None:
-            return cached  # type: ignore[return-value]
+            return cast(T, cached)
         async with self._guard:
             lock = self._locks.setdefault(key, asyncio.Lock())
         async with lock:
@@ -46,7 +46,7 @@ class AsyncTTLCache:
             if cached is None:
                 cached = await factory()
                 self._store[key] = cached
-            return cached  # type: ignore[return-value]
+            return cast(T, cached)
 
     def clear(self) -> None:
         """Discard cached values and pending key locks."""

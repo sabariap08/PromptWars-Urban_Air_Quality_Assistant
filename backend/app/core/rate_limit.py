@@ -25,7 +25,7 @@ async def enforce_llm_limit(request: Request) -> None:
         raise ApiError(429, "RATE_LIMITED", "Too many requests; please slow down")
 
 
-async def rate_limit_handler(_: Request, _exc: RateLimitExceeded) -> JSONResponse:
+async def rate_limit_handler(_: Request, __: Exception) -> JSONResponse:
     """Return a 429 envelope for slowapi rate-limit exceptions."""
     return JSONResponse(
         status_code=429,
@@ -38,4 +38,4 @@ def install_rate_limiting(app: FastAPI) -> None:
     """Install the limiter, middleware, and exception handler on the app."""
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
-    app.add_exception_handler(RateLimitExceeded, rate_limit_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
