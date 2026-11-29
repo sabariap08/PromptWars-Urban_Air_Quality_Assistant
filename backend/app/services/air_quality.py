@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime
-from typing import cast
 
 import httpx
 
@@ -13,6 +12,7 @@ from app.core.cache import AsyncTTLCache
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.domain.models import ValidationReport
+from app.domain.records import ForecastPayload, ForecastSnapshot
 from app.domain.time_windows import as_utc, resolve_timezone
 from app.domain.validation import validate_forecast
 from app.repositories.interfaces import Repositories
@@ -24,7 +24,7 @@ from app.services._air_payload import (
     collect_warnings,
     compute_payload_aqi,
 )
-from app.services._air_sample import build_sample_payload
+from app.services._air_sample import SamplePayload, build_sample_payload
 
 SAMPLE_SOURCE = "Local synthetic sample scenario (not a live reading)"
 MODEL_SOURCE = "Open-Meteo Air Quality API (CAMS modeled forecast)"
@@ -37,7 +37,7 @@ def utc_now() -> datetime:
 
 def sample_payload(
     lat: float, lon: float, timezone: str | None = None, now: datetime | None = None
-) -> dict[str, object]:
+) -> SamplePayload:
     """Deterministic, clearly labeled sample used only when live modeled data is unavailable."""
     zone, _, _ = resolve_timezone(timezone)
     reference = as_utc(now) if now is not None else utc_now()
@@ -64,7 +64,7 @@ class AirQualityService:
         lon: float,
         timezone: str | None = None,
         now: datetime | None = None,
-    ) -> dict[str, object]:
+    ) -> ForecastPayload:
         """Return a validated forecast for coordinates, reusing memory and stored snapshots.
 
         Raises:
@@ -75,7 +75,7 @@ class AirQualityService:
         bucket = as_utc(now).strftime("%Y%m%d%H") if now is not None else "live"
         key = f"air:{round(lat, 1)}:{round(lon, 1)}:{zone.key}:{bucket}"
 
-        async def load() -> dict[str, object]:
+        async def load() -> ForecastPayload:
             """Load or build the forecast payload for a single cache key."""
             return await self._load(key, lat, lon, zone.key, defaulted, warning, now)
 
@@ -97,11 +97,7 @@ class AirQualityService:
                     503, "PROVIDER_UNAVAILABLE", "Forecast provider is unavailable"
                 ) from exc
             air_weather = sample_payload(lat, lon, timezone_name, fetched_at)
-            return (
-                cast(dict[str, object], air_weather["air"]),
-                cast(dict[str, object], air_weather["weather"]),
-                True,
-            )
+            return air_weather["air"], air_weather["weather"], True
         else:
             self.last_provider_error = None
             return air, weather, False
@@ -116,7 +112,7 @@ class AirQualityService:
         fetched_at: datetime,
         report: ValidationReport,
         sample_used: bool,
-    ) -> dict[str, object]:
+    ) -> ForecastPayload:
         """Validate fetched series and assemble the enriched forecast payload."""
         zone, _, _ = resolve_timezone(timezone_name)
         return build_payload(
@@ -138,11 +134,11 @@ class AirQualityService:
     def _snapshot(
         self,
         key: str,
-        payload: dict[str, object],
+        payload: ForecastPayload,
         report: ValidationReport,
         fetched_at: datetime,
         sample_used: bool,
-    ) -> dict[str, object]:
+    ) -> ForecastSnapshot:
         """Assemble the repository snapshot derived from an enriched payload."""
         return build_snapshot(
             SnapshotInputs(
@@ -159,11 +155,11 @@ class AirQualityService:
         defaulted: bool,
         warning: str | None,
         now: datetime | None,
-    ) -> dict[str, object]:
+    ) -> ForecastPayload:
         stored = await self.repositories.snapshots.get(key)
         if stored and self._fresh(stored):
-            self.last_fetched_at = self._parse(cast(str, stored["fetched_at"]))
-            return cast(dict[str, object], stored["payload"])
+            self.last_fetched_at = self._parse(stored["fetched_at"])
+            return stored["payload"]
         fetched_at = as_utc(now) if now is not None else utc_now()
         air, weather, sample_used = await self._fetch(lat, lon, timezone_name, fetched_at)
         report = validate_forecast(air, weather, timezone_name)
@@ -179,8 +175,8 @@ class AirQualityService:
     def _parse(value: str | datetime) -> datetime:
         return as_utc(value if isinstance(value, datetime) else datetime.fromisoformat(value))
 
-    def _fresh(self, stored: dict[str, object]) -> bool:
+    def _fresh(self, stored: ForecastSnapshot) -> bool:
         try:
-            return self._parse(cast(str | datetime, stored["expires_at"])) > utc_now()
+            return self._parse(stored["expires_at"]) > utc_now()
         except (KeyError, TypeError, ValueError):
             return False

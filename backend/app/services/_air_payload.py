@@ -6,8 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from app.core.json_types import JsonObject, JsonValue
 from app.domain.aqi import compute_cpcb_style_aqi
 from app.domain.models import AqiResult, HourPoint, ValidationReport
+from app.domain.records import ForecastIdentity, ForecastPayload, ForecastSnapshot
 from app.domain.time_windows import abbreviation, format_local, local_iso
 from app.services.data_store import breakpoints
 
@@ -83,7 +85,7 @@ class SnapshotInputs:
     """
 
     key: str
-    payload: dict[str, object]
+    payload: ForecastPayload
     report: ValidationReport
     fetched_at: datetime
     sample_used: bool
@@ -107,7 +109,7 @@ def collect_warnings(report: ValidationReport, warning: str | None) -> list[str]
     return warnings
 
 
-def identity_fields(inputs: PayloadInputs) -> dict[str, object]:
+def identity_fields(inputs: PayloadInputs) -> ForecastIdentity:
     """Build location, timestamp, timezone, and provenance fields for a payload.
 
     Args:
@@ -134,7 +136,7 @@ def identity_fields(inputs: PayloadInputs) -> dict[str, object]:
     }
 
 
-def hour_rows(hours: list[HourPoint], zone: ZoneInfo) -> list[dict[str, object]]:
+def hour_rows(hours: list[HourPoint], zone: ZoneInfo) -> list[JsonObject]:
     """Convert validated hours into JSON-safe rows with local timestamps.
 
     Args:
@@ -146,12 +148,16 @@ def hour_rows(hours: list[HourPoint], zone: ZoneInfo) -> list[dict[str, object]]
 
     """
     return [
-        {"timestamp": local_iso(point.timestamp, zone), **point.values, "suspect": point.suspect}
+        {
+            "timestamp": local_iso(point.timestamp, zone),
+            **point.values,
+            "suspect": list[JsonValue](point.suspect),
+        }
         for point in hours
     ]
 
 
-def build_payload(inputs: PayloadInputs) -> dict[str, object]:
+def build_payload(inputs: PayloadInputs) -> ForecastPayload:
     """Assemble the JSON-safe forecast payload returned by the air service.
 
     Args:
@@ -171,7 +177,7 @@ def build_payload(inputs: PayloadInputs) -> dict[str, object]:
     }
 
 
-def build_snapshot(inputs: SnapshotInputs) -> dict[str, object]:
+def build_snapshot(inputs: SnapshotInputs) -> ForecastSnapshot:
     """Assemble the repository snapshot derived from an enriched payload.
 
     Args:

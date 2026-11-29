@@ -5,19 +5,27 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol
 
+from app.domain.records import (
+    ForecastSnapshot,
+    HouseholdPatch,
+    HouseholdRecord,
+    PlanRecord,
+    PledgeRecord,
+)
+
 
 class HouseholdRepository(Protocol):
     """Define persistence operations for household records."""
 
-    async def create(self, household: dict[str, object]) -> dict[str, object]:
+    async def create(self, household: HouseholdRecord) -> HouseholdRecord:
         """Store a household and return the stored record."""
         ...
 
-    async def get(self, household_id: str) -> dict[str, object] | None:
+    async def get(self, household_id: str) -> HouseholdRecord | None:
         """Return a household by identifier, or None when absent."""
         ...
 
-    async def update(self, household_id: str, patch: dict[str, object]) -> dict[str, object] | None:
+    async def update(self, household_id: str, patch: HouseholdPatch) -> HouseholdRecord | None:
         """Apply a patch and return the updated household, or None when absent."""
         ...
 
@@ -29,11 +37,11 @@ class HouseholdRepository(Protocol):
 class SnapshotRepository(Protocol):
     """Define persistence operations for forecast snapshots."""
 
-    async def get(self, key: str) -> dict[str, object] | None:
+    async def get(self, key: str) -> ForecastSnapshot | None:
         """Return a snapshot by key, or None when absent or expired."""
         ...
 
-    async def put(self, snapshot: dict[str, object]) -> None:
+    async def put(self, snapshot: ForecastSnapshot) -> None:
         """Store or replace a snapshot under its key."""
         ...
 
@@ -41,13 +49,13 @@ class SnapshotRepository(Protocol):
 class PlanRepository(Protocol):
     """Define persistence operations for generated plans."""
 
-    async def put(self, plan: dict[str, object]) -> None:
+    async def put(self, plan: PlanRecord) -> None:
         """Store one generated plan."""
         ...
 
     async def list_for_household(
         self, household_id: str, limit: int = 10, offset: int = 0
-    ) -> list[dict[str, object]]:
+    ) -> list[PlanRecord]:
         """Return paged plans for a household, newest first."""
         ...
 
@@ -55,7 +63,7 @@ class PlanRepository(Protocol):
 class PledgeRepository(Protocol):
     """Define persistence operations for pseudonymous pledges."""
 
-    async def add(self, pledge: dict[str, object]) -> bool:
+    async def add(self, pledge: PledgeRecord) -> bool:
         """Add a pledge and return False if it already exists."""
         ...
 

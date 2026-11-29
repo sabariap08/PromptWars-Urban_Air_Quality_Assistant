@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.domain.indoor import audit_indoor, window_scheduler
+from app.domain.records import HousingRecord
 from app.domain.time_windows import abbreviation, as_utc, resolve_timezone
 from app.domain.validation import parse_timestamp
 from app.repositories.interfaces import Repositories
@@ -23,7 +24,7 @@ class IndoorService:
 
     async def audit(
         self,
-        housing: dict[str, object],
+        housing: HousingRecord,
         lat: float,
         lon: float,
         timezone: str | None = None,

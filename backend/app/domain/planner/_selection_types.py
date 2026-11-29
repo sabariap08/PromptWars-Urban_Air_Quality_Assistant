@@ -7,7 +7,9 @@ from datetime import datetime
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
+from app.domain.config_records import BreakpointsConfig, ExposureConfig
 from app.domain.models import HourPoint
+from app.domain.records import MemberRecord, RoutineRecord
 
 Candidate = tuple[str, datetime, float]
 
@@ -28,12 +30,12 @@ class PlanInputs(NamedTuple):
 
     """
 
-    routine: dict[str, object]
-    member: dict[str, object]
+    routine: RoutineRecord
+    member: MemberRecord
     hours: Sequence[HourPoint]
     zone: ZoneInfo
-    breakpoints: dict[str, object]
-    assumptions: dict[str, object]
+    breakpoints: BreakpointsConfig
+    assumptions: ExposureConfig
     completeness: float
     min_improvement: float
     now: datetime | None
@@ -83,8 +85,8 @@ class DecisionInputs(NamedTuple):
 
     """
 
-    routine: dict[str, object]
-    member: dict[str, object]
+    routine: RoutineRecord
+    member: MemberRecord
     zone: ZoneInfo
     best: Candidate
     usual: Candidate
@@ -94,4 +96,4 @@ class DecisionInputs(NamedTuple):
     category: str
     uncertainty: float
     sensitivity: str
-    assumptions: dict[str, object]
+    assumptions: ExposureConfig

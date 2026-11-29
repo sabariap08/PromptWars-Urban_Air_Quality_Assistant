@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.domain.models import HourPoint
 from app.domain.numeric import prefix_sums, weighted_window_mean
+from app.domain.records import RoutineRecord
 from app.domain.time_windows import hour_offset, next_occurrence
 
 STEP_MINUTES = 30
@@ -64,7 +64,7 @@ def _score_start(
 
 
 def scored_candidates(
-    routine: dict[str, object],
+    routine: RoutineRecord,
     hours: Sequence[HourPoint],
     current: datetime,
     zone: ZoneInfo,
@@ -72,14 +72,10 @@ def scored_candidates(
     """Return each candidate start with its next occurrence and whole-window mean."""
     values = pm_series(hours)
     sums = prefix_sums(values)
-    duration_min = cast(float | int | str, routine["duration_min"])
+    duration_min = routine["duration_min"]
     duration_h = float(duration_min) / 60
-    starts = candidate_starts(
-        cast(str, routine["window_start"]),
-        cast(str, routine["window_end"]),
-        cast(float, duration_min),
-    )
-    usual = str(routine.get("usual_start", routine["window_start"]))
+    starts = candidate_starts(routine["window_start"], routine["window_end"], float(duration_min))
+    usual = routine["usual_start"]
     if usual not in starts:
         starts.append(usual)
     return [_score_start(start, hours, current, zone, values, sums, duration_h) for start in starts]

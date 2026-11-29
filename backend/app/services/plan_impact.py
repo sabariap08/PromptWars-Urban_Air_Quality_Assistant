@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from collections.abc import Sequence
 
 from app.domain.commute import avoided_co2e
+from app.domain.config_records import ExposureConfig
 from app.domain.exposure import exposure_range
 from app.domain.impact import build_ledger
 from app.domain.models import CommuteComparison, ExposureResult, ImpactLedger, Range, ShiftDecision
 from app.domain.planner import sensitivity_key
+from app.domain.records import HouseholdRecord, MemberRecord, RoutineRecord
 from app.services.data_store import exposure_assumptions
 
 
@@ -35,34 +37,42 @@ def average_result(lows: list[float], highs: list[float]) -> ExposureResult:
 
 def _exposure_indices(
     decision: ShiftDecision,
-    routines: dict[str, dict[str, object]],
-    members: dict[str, dict[str, object]],
+    routines: dict[str, RoutineRecord],
+    members: dict[str, MemberRecord],
     pm: float,
-    assumptions: dict[str, object],
+    assumptions: ExposureConfig,
 ) -> tuple[float, float, float, float]:
     """Compute usual and planned exposure bounds for one timing decision."""
     routine = routines[decision.routine_id]
-    member = members.get(decision.member_id, {"age_band": "adult"})
-    duration = float(cast(float | int | str, routine["duration_min"])) / 60
+    member = members.get(decision.member_id, DEFAULT_MEMBER)
+    duration = routine["duration_min"] / 60
     sensitivity = sensitivity_key(member)
-    activity = cast(str, routine["activity"])
-    mode = cast(str, routine["mode"])
+    activity = routine["activity"]
+    mode = routine["mode"]
     usual = exposure_range(pm, duration, activity, mode, assumptions, sensitivity)
     planned_mode = "indoor_filtered" if decision.action == "indoor" else mode
     plan = exposure_range(pm, duration, activity, planned_mode, assumptions, sensitivity)
     return usual.index.low, usual.index.high, plan.index.low, plan.index.high
 
 
-def _by_id(items: object) -> dict[str, dict[str, object]]:
-    """Index household records by their string identifier."""
-    return {str(item["id"]): item for item in cast(list[dict[str, object]], items)}
+DEFAULT_MEMBER: MemberRecord = {"id": "", "age_band": "adult", "sensitive": False}
+
+
+def _routines_by_id(items: Sequence[RoutineRecord]) -> dict[str, RoutineRecord]:
+    """Index stored routines by their string identifier."""
+    return {item["id"]: item for item in items}
+
+
+def _members_by_id(items: Sequence[MemberRecord]) -> dict[str, MemberRecord]:
+    """Index stored members by their string identifier."""
+    return {item["id"]: item for item in items}
 
 
 def exposure_totals(
     decisions: list[ShiftDecision],
-    household: dict[str, object],
+    household: HouseholdRecord,
     pm: float,
-    assumptions: dict[str, object],
+    assumptions: ExposureConfig,
 ) -> tuple[list[float], list[float], list[float], list[float]]:
     """Accumulate usual and planned exposure bounds for all timing decisions.
 
@@ -76,8 +86,8 @@ def exposure_totals(
         Four aligned lists of baseline low/high and planned low/high values.
 
     """
-    routines = _by_id(household["routines"])
-    members = _by_id(household["members"])
+    routines = _routines_by_id(household["routines"])
+    members = _members_by_id(household["members"])
     bounds = [
         _exposure_indices(decision, routines, members, pm, assumptions) for decision in decisions
     ]
@@ -91,7 +101,7 @@ def exposure_totals(
 
 def build_impact(
     decisions: list[ShiftDecision],
-    household: dict[str, object],
+    household: HouseholdRecord,
     pm: float,
     commutes: list[CommuteComparison],
     low_confidence: bool,

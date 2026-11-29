@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timedelta
+from typing import TypedDict
 from zoneinfo import ZoneInfo
 
 from app.domain._variables import AIR_VARIABLES, WEATHER_VARIABLES
@@ -39,9 +40,17 @@ def sample_hour_values(stamp: datetime) -> dict[str, float]:
     }
 
 
+class SamplePayload(TypedDict):
+    """Provider-shaped synthetic data used only as a labeled demo fallback."""
+
+    air: dict[str, object]
+    weather: dict[str, object]
+    location: dict[str, float]
+
+
 def build_sample_payload(
     lat: float, lon: float, zone: ZoneInfo, reference: datetime
-) -> dict[str, object]:
+) -> SamplePayload:
     """Build a clearly labeled synthetic forecast around a UTC reference instant.
 
     Args:
@@ -64,6 +73,8 @@ def build_sample_payload(
         times.append(local_iso(stamp, zone))
         for key, value in sample_hour_values(stamp).items():
             values[key].append(value)
-    air = {"hourly": {"time": times, **{key: values[key] for key in AIR_KEYS}}}
-    weather = {"hourly": {"time": times, **{key: values[key] for key in WEATHER_KEYS}}}
+    air: dict[str, object] = {"hourly": {"time": times, **{key: values[key] for key in AIR_KEYS}}}
+    weather: dict[str, object] = {
+        "hourly": {"time": times, **{key: values[key] for key in WEATHER_KEYS}}
+    }
     return {"air": air, "weather": weather, "location": {"lat": lat, "lon": lon}}

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.domain._aqi_category import pm25_category_code
+from app.domain.config_records import BreakpointsConfig
 from app.domain.models import HourPoint
 from app.domain.time_windows import format_clock
 
@@ -42,7 +43,7 @@ def horizon_labels(
     return base, explicit
 
 
-def _lingering_codes(hours: Sequence[HourPoint], breakpoints: dict[str, object]) -> list[str]:
+def _lingering_codes(hours: Sequence[HourPoint], breakpoints: BreakpointsConfig) -> list[str]:
     codes = []
     for point in hours:
         value = point.values.get("pm2_5")
@@ -71,7 +72,7 @@ def lingering_indicator(codes: Sequence[str]) -> tuple[int | None, str | None]:
 
 
 def winter_smog_indicator(
-    hours: Sequence[HourPoint], breakpoints: dict[str, object]
+    hours: Sequence[HourPoint], breakpoints: BreakpointsConfig
 ) -> tuple[int | None, str | None]:
     """Return the lingering-smog hours and note for future hourly points."""
     return lingering_indicator(_lingering_codes(hours, breakpoints))

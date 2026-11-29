@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import cast
 
 from app.domain.aqi import compute_cpcb_style_aqi
 from app.domain.models import AqiResult, HourPoint, ShiftDecision
 from app.domain.planner import plan_routines
+from app.domain.records import ForecastPayload, HouseholdRecord
 from app.services._plan_types import ForecastContext, PreparedHousehold
 from app.services.air_quality import AirQualityService
 from app.services.data_store import breakpoints, exposure_assumptions
@@ -21,7 +21,7 @@ from app.services.plan_context import (
 
 def forecast_aqi(
     hours: list[HourPoint],
-    forecast: dict[str, object],
+    forecast: ForecastPayload,
     timezone_name: str,
     reference: datetime,
 ) -> AqiResult:
@@ -40,7 +40,7 @@ def forecast_aqi(
     return compute_cpcb_style_aqi(
         hours,
         breakpoints(),
-        cast(float, forecast["completeness"]),
+        forecast["completeness"],
         now=reference,
         timezone=timezone_name,
         include_outlook=True,
@@ -66,8 +66,8 @@ async def build_forecast_context(
 
     """
     forecast = await air.get_forecast(
-        cast(float, prepared.location["lat"]),
-        cast(float, prepared.location["lon"]),
+        prepared.location["lat"],
+        prepared.location["lon"],
         timezone=prepared.timezone_name,
         now=now,
     )
@@ -79,7 +79,7 @@ async def build_forecast_context(
 
 
 def select_decisions(
-    household: dict[str, object],
+    household: HouseholdRecord,
     prepared: PreparedHousehold,
     forecast_ctx: ForecastContext,
     min_improvement: float,
@@ -97,12 +97,12 @@ def select_decisions(
 
     """
     return plan_routines(
-        cast(list[dict[str, object]], household["routines"]),
-        cast(list[dict[str, object]], household["members"]),
+        household["routines"],
+        household["members"],
         forecast_ctx.hours,
         breakpoints(),
         exposure_assumptions(),
-        cast(float, forecast_ctx.forecast["completeness"]),
+        forecast_ctx.forecast["completeness"],
         min_improvement,
         now=forecast_ctx.reference,
         timezone=prepared.zone,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
+from app.api._housing_fields import housing_record
 from app.api.deps import Services, get_services
 from app.schemas.api import IndoorAuditOut, IndoorAuditRequest
 
@@ -16,6 +17,6 @@ async def audit(
 ) -> IndoorAuditOut:
     """Audit indoor sources for submitted housing and return ranked fixes."""
     result = await services.indoor.audit(
-        payload.housing.model_dump(), payload.lat, payload.lon, payload.timezone
+        housing_record(payload.housing), payload.lat, payload.lon, payload.timezone
     )
     return IndoorAuditOut.model_validate(result)

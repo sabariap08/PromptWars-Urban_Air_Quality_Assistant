@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.domain._aqi_math import category_for, interpolate, tail_mean, uses_open_band
 from app.domain._aqi_outlook import horizon_labels, winter_smog_indicator
 from app.domain._aqi_windows import _window_end, _window_label
+from app.domain.config_records import BreakpointsConfig, PollutantConfig
 from app.domain.models import AqiOutlook, AqiResult, HourPoint
 from app.domain.numeric import clamp
 from app.domain.time_windows import format_clock, resolve_timezone, split_windows
@@ -34,10 +34,10 @@ OZONE_1H_THRESHOLD = 208.0
 def _sub_index(
     pollutant: str,
     series: list[float | None],
-    config: dict[str, object],
+    config: PollutantConfig,
     reasons: list[str],
 ) -> int | None:
-    averaging = int(cast(int, config["averaging_hours"]))
+    averaging = config["averaging_hours"]
     minimum = MIN_HOURS_24H if averaging == HOURS_24H else MIN_HOURS_8H
     concentration = tail_mean(series, averaging, minimum)
     if concentration is None:
@@ -48,7 +48,7 @@ def _sub_index(
         reasons.append("Ozone above 208 ug/m3 used the 1-hour value, as in CPCB guidance.")
     if config.get("conversion") == "ug/m3 divided by 1000":
         concentration /= 1000.0
-    bands = cast(list[dict[str, object]], config["bands"])
+    bands = config["bands"]
     if uses_open_band(concentration, bands):
         reasons.append(
             f"{pollutant} is above the final CPCB band; AQI is saturated at the Severe maximum."
@@ -57,13 +57,13 @@ def _sub_index(
 
 
 def _score(
-    hours: Sequence[HourPoint], breakpoints: dict[str, object]
+    hours: Sequence[HourPoint], breakpoints: BreakpointsConfig
 ) -> tuple[int | None, str, str, str | None, dict[str, int], list[str]]:
     sub_indices: dict[str, int] = {}
     reasons: list[str] = []
     if not hours:
         return None, "Unavailable", "unavailable", None, sub_indices, ["no hourly data"]
-    pollutants = cast(dict[str, dict[str, object]], breakpoints["pollutants"])
+    pollutants = breakpoints["pollutants"]
     for pollutant, config in pollutants.items():
         series = [point.values.get(pollutant) for point in hours]
         value = _sub_index(pollutant, series, config, reasons)
@@ -75,14 +75,14 @@ def _score(
         return None, "Unavailable", "unavailable", None, sub_indices, reasons
     dominant, value = max(sub_indices.items(), key=lambda item: item[1])
     value = int(clamp(value, 0, 500))
-    categories = cast(list[dict[str, object]], breakpoints["categories"])
+    categories = breakpoints["categories"]
     name, code = category_for(value, categories)
     return value, name, code, dominant, sub_indices, reasons
 
 
 def _outlook(
     future: Sequence[HourPoint],
-    breakpoints: dict[str, object],
+    breakpoints: BreakpointsConfig,
     zone: ZoneInfo,
     reference: datetime,
 ) -> AqiOutlook | None:
@@ -106,7 +106,7 @@ def _outlook(
 
 def _window_and_outlook(
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, object],
+    breakpoints: BreakpointsConfig,
     zone: ZoneInfo,
     now: datetime | None,
     include_outlook: bool,
@@ -123,7 +123,7 @@ def _window_and_outlook(
 
 def compute_cpcb_style_aqi(
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, object],
+    breakpoints: BreakpointsConfig,
     completeness: float = 0.0,
     now: datetime | None = None,
     timezone: str | None = None,

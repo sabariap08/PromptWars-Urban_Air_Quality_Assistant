@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from typing import cast
 
 from fastapi import APIRouter, Depends, Header
 
@@ -11,6 +10,7 @@ from app.api.deps import Services, get_config, get_services, require_auth
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.rate_limit import enforce_llm_limit
+from app.domain.records import HouseholdRecord
 from app.schemas.api import AskOut, AskRequest, PlanOut, PlanRequest, SimulateOut, SimulateRequest
 from app.services.llm.contracts import AnalysisBundle
 from app.services.plan import build_bundle
@@ -19,19 +19,19 @@ router = APIRouter(prefix="/households", tags=["planning"])
 
 
 async def _latest_bundle(
-    services: Services, household: dict[str, object], household_id: str
+    services: Services, household: HouseholdRecord, household_id: str
 ) -> AnalysisBundle:
     """Build an analysis bundle from a household's newest plan and fresh forecast."""
     plans = await services.repositories.plans.list_for_household(household_id, limit=1)
     if not plans:
         raise ApiError(409, "NO_PLAN", "Generate a plan before asking a question")
-    location = cast(dict[str, object], household["location"])
+    location = household["location"]
     forecast = await services.air.get_forecast(
-        cast(float, location["lat"]),
-        cast(float, location["lon"]),
-        timezone=cast(str | None, location.get("timezone")),
+        location["lat"],
+        location["lon"],
+        timezone=location.get("timezone"),
     )
-    recommendations = cast(list[dict[str, object]], plans[0]["recommendations"])
+    recommendations = plans[0]["recommendations"]
     return build_bundle(household, forecast, recommendations, "")
 
 

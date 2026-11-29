@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from app.domain.models import ImpactLedger
+from app.domain.records import HouseholdRecord
 from app.services._plan_types import (
     ForecastContext,
     PlanAnalysis,
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
 
 
 def _impact_for(
-    analysis: PlanAnalysis, household: dict[str, object], ctx: ForecastContext
+    analysis: PlanAnalysis, household: HouseholdRecord, ctx: ForecastContext
 ) -> ImpactLedger:
     """Compute the impact ledger for a resolved forecast and analysis."""
     return build_impact(
@@ -35,7 +36,7 @@ def _impact_for(
 def _record_inputs(
     service: PlanService,
     household_id: str,
-    household: dict[str, object],
+    household: HouseholdRecord,
     prepared: PreparedHousehold,
     ctx: ForecastContext,
     analysis: PlanAnalysis,

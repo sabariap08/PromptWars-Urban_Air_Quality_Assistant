@@ -11,6 +11,7 @@ from fastapi import Header, Request
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.security import verify_token
+from app.domain.records import HouseholdRecord
 from app.repositories.in_memory import MemoryRepositories
 from app.repositories.interfaces import Repositories
 from app.repositories.mongo import MongoRepositories
@@ -107,19 +108,21 @@ def create_services(config: Settings) -> Services:
 
 def get_services(request: Request) -> Services:
     """Return services stored on the FastAPI application state."""
-    return cast(Services, request.app.state.services)
+    services: Services = request.app.state.services
+    return services
 
 
 def get_config(request: Request) -> Settings:
     """Return runtime settings stored on the FastAPI application state."""
-    return cast(Settings, request.app.state.config)
+    config: Settings = request.app.state.config
+    return config
 
 
 async def require_auth(
     household_id: str,
     services: Services,
     authorization: Annotated[str | None, Header()] = None,
-) -> dict[str, object]:
+) -> HouseholdRecord:
     """Verify a bearer token and return the matching household record.
 
     Args:
@@ -138,7 +141,7 @@ async def require_auth(
         raise ApiError(401, "UNAUTHORIZED", "A bearer token is required")
     token = authorization.removeprefix("Bearer ").strip()
     household = await services.repositories.households.get(household_id)
-    if household is None or not verify_token(token, cast(str, household["token_hash"])):
+    if household is None or not verify_token(token, household["token_hash"]):
         raise ApiError(401, "UNAUTHORIZED", "Invalid token")
     await services.repositories.households.touch_last_seen(household_id)
     return household

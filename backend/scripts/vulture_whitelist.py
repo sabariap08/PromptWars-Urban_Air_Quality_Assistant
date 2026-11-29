@@ -30,6 +30,58 @@ from app.services.llm.contracts import AnalysisBundle, DataNotes, Strict
 from tests.conftest import reset_limits
 from tests.integration.test_mongo import pytestmark
 
+aqi_high = None
+averaging_hours = None
+banned_phrases = None
+baseline_exposure_index = None
+breathing_factor = None
+conc_high = None
+conc_low = None
+conversion = None
+household_ref = None
+indicative = None
+iso_week = None
+last_reviewed = None
+lead_hour_penalty = None
+low_completeness_penalty = None
+microenvironment_factor = None
+minimum_improvement = None
+rationale = None
+reviewed = None
+round_significant_figures = None
+sensitivity_multiplier = None
+source_urls = None
+speed_kmh = None
+token_hash = None
+unit = None
+
+__all__ = (
+    "aqi_high",
+    "averaging_hours",
+    "banned_phrases",
+    "baseline_exposure_index",
+    "breathing_factor",
+    "conc_high",
+    "conc_low",
+    "conversion",
+    "household_ref",
+    "indicative",
+    "iso_week",
+    "last_reviewed",
+    "lead_hour_penalty",
+    "low_completeness_penalty",
+    "microenvironment_factor",
+    "minimum_improvement",
+    "rationale",
+    "reviewed",
+    "round_significant_figures",
+    "sensitivity_multiplier",
+    "source_urls",
+    "speed_kmh",
+    "token_hash",
+    "unit",
+)
+
 _WHITELIST = (
     get_household,
     replace_household,

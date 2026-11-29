@@ -13,6 +13,7 @@ from app.domain._profile_values import (
     MIN_DISTANCE_KM,
     MIN_DURATION_MIN,
 )
+from app.domain.records import HouseholdLocation, HousingRecord, MemberRecord, RoutineRecord
 from app.schemas.api.common import (
     ACTIVITIES,
     AGE_BANDS,
@@ -175,10 +176,10 @@ class HouseholdOut(StrictModel):
 
     id: str
     token: str | None = None
-    location: dict[str, object]
-    members: list[dict[str, object]]
-    routines: list[dict[str, object]]
-    housing: dict[str, object]
+    location: HouseholdLocation
+    members: list[MemberRecord]
+    routines: list[RoutineRecord]
+    housing: HousingRecord
     community_code: str | None = None
     created_at: str
     updated_at: str

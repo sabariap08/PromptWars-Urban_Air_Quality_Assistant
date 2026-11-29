@@ -8,6 +8,12 @@ from zoneinfo import ZoneInfo
 
 from app.domain.aqi import AqiResult
 from app.domain.models import CommuteComparison, HourPoint, ImpactLedger, ShiftDecision
+from app.domain.records import (
+    ForecastPayload,
+    HouseholdLocation,
+    HouseholdRecord,
+    RecommendationRecord,
+)
 from app.services.llm.contracts import NarrationOutput
 
 
@@ -24,7 +30,7 @@ class PreparedHousehold:
 
     """
 
-    location: dict[str, object]
+    location: HouseholdLocation
     timezone_name: str
     zone: ZoneInfo
     defaulted: bool
@@ -45,7 +51,7 @@ class ForecastContext:
 
     """
 
-    forecast: dict[str, object]
+    forecast: ForecastPayload
     hours: list[HourPoint]
     reference: datetime
     aqi: AqiResult
@@ -66,7 +72,7 @@ class PlanAnalysis:
 
     decisions: list[ShiftDecision]
     commutes: list[CommuteComparison]
-    recommendations: list[dict[str, object]]
+    recommendations: list[RecommendationRecord]
 
 
 @dataclass(frozen=True)
@@ -92,10 +98,10 @@ class PlanRecordInputs:
     """
 
     household_id: str
-    household: dict[str, object]
+    household: HouseholdRecord
     prepared: PreparedHousehold
     reference: datetime
-    forecast: dict[str, object]
+    forecast: ForecastPayload
     aqi: AqiResult
     analysis: PlanAnalysis
     narration: NarrationOutput

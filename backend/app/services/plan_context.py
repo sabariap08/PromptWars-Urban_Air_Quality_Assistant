@@ -6,11 +6,12 @@ from datetime import UTC, datetime
 from typing import cast
 
 from app.domain.models import HourPoint
+from app.domain.records import ForecastPayload
 from app.domain.time_windows import as_utc
 from app.domain.validation import parse_timestamp
 
 
-def hours_from_payload(payload: dict[str, object]) -> list[HourPoint]:
+def hours_from_payload(payload: ForecastPayload) -> list[HourPoint]:
     """Convert forecast hour dictionaries into valid hourly points, skipping bad times.
 
     Args:
@@ -21,7 +22,7 @@ def hours_from_payload(payload: dict[str, object]) -> list[HourPoint]:
 
     """
     points: list[HourPoint] = []
-    for hour in cast(list[dict[str, object]], payload["hours"]):
+    for hour in payload["hours"]:
         timestamp = parse_timestamp(hour["timestamp"])
         if timestamp is None:
             continue
@@ -51,7 +52,7 @@ def mean_pm(hours: list[HourPoint]) -> float:
 
 
 def reference_time(
-    hours: list[HourPoint], forecast: dict[str, object], now: datetime | None
+    hours: list[HourPoint], forecast: ForecastPayload, now: datetime | None
 ) -> datetime:
     """Resolve the UTC instant used for deterministic planning.
 
@@ -73,7 +74,7 @@ def reference_time(
 
 
 def is_low_confidence(
-    forecast: dict[str, object], aqi_value: int | None, min_completeness: float
+    forecast: ForecastPayload, aqi_value: int | None, min_completeness: float
 ) -> bool:
     """Check whether forecast completeness or AQI coverage is insufficient.
 
@@ -86,10 +87,10 @@ def is_low_confidence(
         True when the forecast should be marked low confidence.
 
     """
-    return cast(float, forecast["completeness"]) < min_completeness or aqi_value is None
+    return forecast["completeness"] < min_completeness or aqi_value is None
 
 
-def is_stale(forecast: dict[str, object], ttl_seconds: float) -> bool:
+def is_stale(forecast: ForecastPayload, ttl_seconds: float) -> bool:
     """Check whether a forecast exceeds its configured freshness window.
 
     Args:

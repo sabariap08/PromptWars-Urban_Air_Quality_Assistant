@@ -8,6 +8,14 @@ from pathlib import Path
 from typing import cast
 
 from app.core.json_types import JsonObject
+from app.domain.config_records import (
+    BannedClaimsConfig,
+    BreakpointsConfig,
+    CommunityActionsConfig,
+    EmissionFactorsConfig,
+    ExposureConfig,
+    IndoorRulesConfig,
+)
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 JSON_OBJECT_ERROR = "must contain a JSON object"
@@ -21,6 +29,7 @@ def _json_object_error(filename: str) -> TypeError:
 
     Returns:
         A TypeError with the filename and expected JSON shape.
+
     """
     return TypeError(f"{filename} {JSON_OBJECT_ERROR}")
 
@@ -39,31 +48,31 @@ def load_json(filename: str) -> JsonObject:
     return cast(JsonObject, payload)
 
 
-def breakpoints() -> dict[str, object]:
+def breakpoints() -> BreakpointsConfig:
     """Return cached CPCB breakpoint tables for AQI computation."""
-    return cast(dict[str, object], load_json("cpcb_breakpoints.json"))
+    return cast(BreakpointsConfig, load_json("cpcb_breakpoints.json"))
 
 
-def exposure_assumptions() -> dict[str, object]:
+def exposure_assumptions() -> ExposureConfig:
     """Return cached exposure assumption factors and labels."""
-    return cast(dict[str, object], load_json("exposure_assumptions.json"))
+    return cast(ExposureConfig, load_json("exposure_assumptions.json"))
 
 
-def emission_factors() -> dict[str, object]:
+def emission_factors() -> EmissionFactorsConfig:
     """Return cached passenger transport emission factors."""
-    return cast(dict[str, object], load_json("emission_factors.json"))
+    return cast(EmissionFactorsConfig, load_json("emission_factors.json"))
 
 
-def indoor_rules() -> dict[str, object]:
+def indoor_rules() -> IndoorRulesConfig:
     """Return cached indoor source audit rules."""
-    return cast(dict[str, object], load_json("indoor_rules.json"))
+    return cast(IndoorRulesConfig, load_json("indoor_rules.json"))
 
 
-def banned_claims() -> dict[str, object]:
+def banned_claims() -> BannedClaimsConfig:
     """Return cached banned phrases used to validate model text."""
-    return cast(dict[str, object], load_json("banned_claims.json"))
+    return cast(BannedClaimsConfig, load_json("banned_claims.json"))
 
 
-def community_actions() -> dict[str, object]:
+def community_actions() -> CommunityActionsConfig:
     """Return cached allowed community pledge actions."""
-    return cast(dict[str, object], load_json("community_actions.json"))
+    return cast(CommunityActionsConfig, load_json("community_actions.json"))

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from typing import cast
-
+from app.domain.config_records import ExposureConfig, FactorConfig
 from app.domain.models import ExposureResult, Range
 from app.domain.numeric import round_significant
 
@@ -16,41 +15,27 @@ BASELINE_RAW = BASELINE_PM25 * BASELINE_HOURS
 
 
 def _lookup_factors(
-    activity: str,
-    mode: str,
-    assumptions: dict[str, object],
-    sensitivity: str,
-) -> tuple[dict[str, object], dict[str, object], float]:
-    breathing_factors = cast(dict[str, dict[str, object]], assumptions["breathing_factor"])
-    breathing = breathing_factors.get(activity, breathing_factors["light"])
-    environments = cast(dict[str, dict[str, object]], assumptions["microenvironment_factor"])
-    environment = environments.get(mode, environments["outdoor"])
-    sensitivity_values = cast(dict[str, float], assumptions["sensitivity_multiplier"])
-    multiplier = float(sensitivity_values.get(sensitivity, 1.0))
+    activity: str, mode: str, assumptions: ExposureConfig, sensitivity: str
+) -> tuple[FactorConfig, FactorConfig, float]:
+    breathing = assumptions["breathing_factor"].get(
+        activity, assumptions["breathing_factor"]["light"]
+    )
+    environment = assumptions["microenvironment_factor"].get(
+        mode, assumptions["microenvironment_factor"]["outdoor"]
+    )
+    multiplier = assumptions["sensitivity_multiplier"].get(sensitivity, 1.0)
     return breathing, environment, multiplier
 
 
 def _raw_exposure(
     pm_mean: float,
     duration_hours: float,
-    breathing: dict[str, object],
-    environment: dict[str, object],
+    breathing: FactorConfig,
+    environment: FactorConfig,
     multiplier: float,
 ) -> tuple[float, float]:
-    low = (
-        pm_mean
-        * duration_hours
-        * cast(float, breathing["low"])
-        * cast(float, environment["low"])
-        * multiplier
-    )
-    high = (
-        pm_mean
-        * duration_hours
-        * cast(float, breathing["high"])
-        * cast(float, environment["high"])
-        * multiplier
-    )
+    low = pm_mean * duration_hours * breathing["low"] * environment["low"] * multiplier
+    high = pm_mean * duration_hours * breathing["high"] * environment["high"] * multiplier
     return low, high
 
 
@@ -59,7 +44,7 @@ def exposure_range(
     duration_hours: float,
     activity: str,
     mode: str,
-    assumptions: dict[str, object],
+    assumptions: ExposureConfig,
     sensitivity: str = "adult",
 ) -> ExposureResult:
     """Return low/high relative index using the supplied assumption tables."""
@@ -73,10 +58,10 @@ def exposure_range(
         ),
         raw=Range(low=round_significant(low), high=round_significant(high)),
         factors={
-            "breathing_low": cast(float, breathing["low"]),
-            "breathing_high": cast(float, breathing["high"]),
-            "mode_low": cast(float, environment["low"]),
-            "mode_high": cast(float, environment["high"]),
+            "breathing_low": breathing["low"],
+            "breathing_high": breathing["high"],
+            "mode_low": environment["low"],
+            "mode_high": environment["high"],
         },
         sensitivity=multiplier,
     )

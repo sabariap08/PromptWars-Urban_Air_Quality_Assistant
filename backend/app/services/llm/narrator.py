@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import cast
-
 from groq import APIConnectionError, APITimeoutError
 
 from app.core.cache import stable_hash
@@ -49,14 +47,15 @@ class NarrationService:
         """Normalize legacy double-wrapped cache documents into the current record shape."""
         output = cached.get("output")
         if isinstance(output, dict) and "output" in output and "mode" in output:
-            return cast(dict[str, object], output)
+            return output
         return cached
 
     async def _cached(self, cached: dict[str, object]) -> tuple[NarrationOutput, str, str | None]:
         """Return a validated narration result read from the cache."""
         record = self._cache_record(cached)
         output = NarrationOutput.model_validate(record["output"])
-        return output, str(record["mode"]), cast(str | None, record.get("reason_code"))
+        reason = record.get("reason_code")
+        return output, str(record["mode"]), reason if isinstance(reason, str) else None
 
     async def _fallback(
         self, key: str, bundle: AnalysisBundle, reason: str | None, cache: bool
@@ -76,7 +75,7 @@ class NarrationService:
             raw = await self.client.complete(NARRATOR_SYSTEM, narration_user_prompt(bundle))
         except (RuntimeError, APITimeoutError, APIConnectionError, TimeoutError) as exc:
             return await self._fallback(key, bundle, reason_code(exc), False)
-        claims = cast(list[str], banned_claims()["banned_phrases"])
+        claims = banned_claims()["banned_phrases"]
         validated, validation_reason = validate_narration(raw, bundle, claims)
         if validated is None:
             return await self._fallback(key, bundle, validation_reason, False)

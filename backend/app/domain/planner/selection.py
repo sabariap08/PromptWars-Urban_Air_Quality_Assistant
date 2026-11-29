@@ -6,8 +6,10 @@ from collections.abc import Sequence
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from app.domain.config_records import BreakpointsConfig, ExposureConfig
 from app.domain.models import HourPoint, Range, ShiftDecision
 from app.domain.numeric import round_significant
+from app.domain.records import MemberRecord, RoutineRecord
 from app.domain.time_windows import format_local
 
 from ._selection_types import Candidate as _Candidate
@@ -38,10 +40,10 @@ def _improvement(usual_mean: float, best_mean: float, uncertainty: float) -> flo
 
 
 def _decision_exposures(
-    routine: dict[str, object],
+    routine: RoutineRecord,
     best: _Candidate,
     usual: _Candidate,
-    assumptions: dict[str, object],
+    assumptions: ExposureConfig,
     sensitivity: str,
 ) -> tuple[Range, Range]:
     return (
@@ -54,7 +56,7 @@ def _chosen_candidate(action: str, best: _Candidate, usual: _Candidate) -> _Cand
     return best if action == "shift" else usual
 
 
-def _decision_identity(routine: dict[str, object], member: dict[str, object]) -> tuple[str, ...]:
+def _decision_identity(routine: RoutineRecord, member: MemberRecord) -> tuple[str, ...]:
     return str(routine["id"]), str(member["id"]), member_label(member), str(routine["activity"])
 
 
@@ -120,11 +122,11 @@ def _decision_inputs(plan: PlanInputs, scores: PlanScores) -> DecisionInputs:
 
 
 def plan_routine(
-    routine: dict[str, object],
-    member: dict[str, object],
+    routine: RoutineRecord,
+    member: MemberRecord,
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, object],
-    assumptions: dict[str, object],
+    breakpoints: BreakpointsConfig,
+    assumptions: ExposureConfig,
     completeness: float,
     min_improvement: float,
     now: datetime | None = None,
@@ -146,12 +148,17 @@ def plan_routine(
     return _decision(_decision_inputs(plan, _plan_scores(plan)))
 
 
+def _default_member(member_id: str) -> MemberRecord:
+    """Return the default adult member used when a routine's member is missing."""
+    return {"id": member_id, "age_band": "adult", "sensitive": False}
+
+
 def plan_routines(
-    routines: Sequence[dict[str, object]],
-    members: Sequence[dict[str, object]],
+    routines: Sequence[RoutineRecord],
+    members: Sequence[MemberRecord],
     hours: Sequence[HourPoint],
-    breakpoints: dict[str, object],
-    assumptions: dict[str, object],
+    breakpoints: BreakpointsConfig,
+    assumptions: ExposureConfig,
     completeness: float,
     min_improvement: float,
     now: datetime | None = None,
@@ -162,9 +169,7 @@ def plan_routines(
     return [
         plan_routine(
             routine,
-            member_map.get(
-                str(routine["member_id"]), {"id": routine["member_id"], "age_band": "adult"}
-            ),
+            member_map.get(str(routine["member_id"]), _default_member(routine["member_id"])),
             hours,
             breakpoints,
             assumptions,

@@ -6,6 +6,7 @@ from typing import cast
 
 from pymongo.asynchronous.collection import AsyncCollection
 
+from app.domain.records import PledgeRecord
 from app.repositories import mongo as _mongo
 
 from .documents import Document
@@ -18,7 +19,7 @@ class MongoPledges:
         """Use a Mongo collection for pledge documents."""
         self.collection = collection
 
-    async def add(self, pledge: Document) -> bool:
+    async def add(self, pledge: PledgeRecord) -> bool:
         """Insert a pledge with TTL and return False on a duplicate-key conflict."""
         document: Document = {
             "_id": pledge["pledge_id"],

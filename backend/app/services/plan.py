@@ -9,6 +9,7 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.domain.indoor import audit_indoor, window_scheduler
 from app.domain.recommendations import build_recommendations
+from app.domain.records import HouseholdRecord, PlanRecord, RecommendationRecord
 from app.domain.time_windows import resolve_timezone
 from app.repositories.interfaces import Repositories
 from app.services._plan_record import _record_inputs
@@ -43,13 +44,13 @@ class PlanService:
 
     async def create_plan(
         self, household_id: str, user_note: str = "", now: datetime | None = None
-    ) -> dict[str, object]:
+    ) -> PlanRecord:
         """Build, narrate, persist and return a plan for a household."""
         household = await self.repositories.households.get(household_id)
         if household is None:
             raise ApiError(404, "NOT_FOUND", "Household not found")
-        location = cast(dict[str, object], household["location"])
-        timezone_name = str(location.get("timezone") or "Asia/Kolkata")
+        location = household["location"]
+        timezone_name = location.get("timezone") or "Asia/Kolkata"
         zone, defaulted, warning = resolve_timezone(timezone_name)
         prepared = PreparedHousehold(location, timezone_name, zone, defaulted, warning)
         forecast_ctx = await build_forecast_context(
@@ -66,13 +67,13 @@ class PlanService:
 
     def _analysis(
         self,
-        household: dict[str, object],
+        household: HouseholdRecord,
         prepared: PreparedHousehold,
         forecast_ctx: ForecastContext,
     ) -> PlanAnalysis:
         """Run deterministic planning and build JSON-safe recommendations."""
         decisions = select_decisions(household, prepared, forecast_ctx, self.config.min_improvement)
-        fixes = audit_indoor(cast(dict[str, object], household["housing"]), indoor_rules())
+        fixes = audit_indoor(household["housing"], indoor_rules())
         commutes = build_commutes(
             household, forecast_ctx.hours, forecast_ctx.reference, prepared.zone
         )
@@ -84,26 +85,28 @@ class PlanService:
             fixes,
             commutes,
             window,
-            cast(str, forecast_ctx.forecast["fetched_at"]),
-            cast(str | None, household.get("community_code")),
+            forecast_ctx.forecast["fetched_at"],
+            household["community_code"],
             self.config.k_anonymity_threshold,
             forecast_ctx.low_confidence,
         )
-        return PlanAnalysis(
-            decisions, commutes, [item.model_dump(mode="json") for item in recommendations]
+        records = cast(
+            list[RecommendationRecord],
+            [item.model_dump(mode="json") for item in recommendations],
         )
+        return PlanAnalysis(decisions, commutes, records)
 
     async def _record(
         self,
         household_id: str,
-        household: dict[str, object],
+        household: HouseholdRecord,
         prepared: PreparedHousehold,
         forecast_ctx: ForecastContext,
         analysis: PlanAnalysis,
         narration: NarrationOutput,
         mode: str,
         reason: str | None,
-    ) -> dict[str, object]:
+    ) -> PlanRecord:
         """Build the final plan record from narration and deterministic analysis."""
         return build_plan_record(
             _record_inputs(

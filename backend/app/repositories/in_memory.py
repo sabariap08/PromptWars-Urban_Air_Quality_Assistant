@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import cast
 
 from app.core.config import settings
+from app.domain.records import HouseholdPatch, HouseholdRecord
 from app.repositories._memory_stores import (
     DEFAULT_MAX_ENTRIES,
     LRUDict,
@@ -32,30 +32,31 @@ class MemoryHouseholds:
 
     def __init__(self, maxsize: int = DEFAULT_MAX_ENTRIES) -> None:
         """Create a household store bounded by ``maxsize``."""
-        self._data = LRUDict[str, dict[str, object]](maxsize)
+        self._data = LRUDict[str, HouseholdRecord](maxsize)
         self.maxsize = self._data.maxsize
         self._lock = asyncio.Lock()
 
-    async def create(self, household: dict[str, object]) -> dict[str, object]:
+    async def create(self, household: HouseholdRecord) -> HouseholdRecord:
         """Store a copy of a household and return that copy."""
         async with self._lock:
-            self._data.set(cast(str, household["id"]), dict(household))
-            return dict(household)
+            copy = household.copy()
+            self._data.set(household["id"], copy)
+            return copy.copy()
 
-    async def get(self, household_id: str) -> dict[str, object] | None:
+    async def get(self, household_id: str) -> HouseholdRecord | None:
         """Return a copy of a household, or None when it is absent."""
         value = self._data.get(household_id)
-        return dict(value) if value else None
+        return value.copy() if value else None
 
-    async def update(self, household_id: str, patch: dict[str, object]) -> dict[str, object] | None:
+    async def update(self, household_id: str, patch: HouseholdPatch) -> HouseholdRecord | None:
         """Patch a household and return the updated copy, or None when absent."""
         async with self._lock:
             current = self._data.get(household_id)
             if current is None:
                 return None
-            current.update(patch)
-            self._data.set(household_id, current)
-            return dict(current)
+            updated: HouseholdRecord = {**current, **patch}
+            self._data.set(household_id, updated)
+            return updated.copy()
 
     async def touch_last_seen(self, household_id: str, at: datetime | None = None) -> bool:
         """Mark a household seen once per day and return whether it changed."""

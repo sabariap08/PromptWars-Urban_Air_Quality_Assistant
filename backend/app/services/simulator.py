@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import cast
 from zoneinfo import ZoneInfo
 
 from app.core.errors import ApiError
 from app.domain.commute import compare_commutes, trip_pm_mean
 from app.domain.exposure import relative_change
 from app.domain.models import ModeResult
+from app.domain.records import HouseholdRecord, RoutineRecord
 from app.domain.time_windows import as_utc, resolve_timezone
 from app.domain.validation import parse_timestamp
 from app.repositories.interfaces import Repositories
@@ -24,9 +24,9 @@ LIMITATIONS = [
 ]
 
 
-def _routine(household: dict[str, object], routine_id: str) -> dict[str, object]:
+def _routine(household: HouseholdRecord, routine_id: str) -> RoutineRecord:
     """Return the requested routine or raise a not-found API error."""
-    routines = cast(list[dict[str, object]], household["routines"])
+    routines = household["routines"]
     routine = next((item for item in routines if item["id"] == routine_id), None)
     if routine is None:
         raise ApiError(404, "NOT_FOUND", "Routine not found")
@@ -35,7 +35,7 @@ def _routine(household: dict[str, object], routine_id: str) -> dict[str, object]
 
 async def _household_routine(
     repositories: Repositories, household_id: str, routine_id: str
-) -> tuple[dict[str, object], dict[str, object]]:
+) -> tuple[HouseholdRecord, RoutineRecord]:
     """Return a household and its requested routine or raise a not-found error."""
     household = await repositories.households.get(household_id)
     if household is None:
@@ -45,16 +45,14 @@ async def _household_routine(
 
 async def _trip_pm(
     air: AirQualityService,
-    household: dict[str, object],
-    routine: dict[str, object],
+    household: HouseholdRecord,
+    routine: RoutineRecord,
     now: datetime | None,
 ) -> tuple[float, ZoneInfo, bool]:
     """Fetch a forecast and compute mean PM2.5 for one routine trip."""
-    location = cast(dict[str, object], household["location"])
-    zone, defaulted, _ = resolve_timezone(cast(str | None, location.get("timezone")))
-    forecast = await air.get_forecast(
-        cast(float, location["lat"]), cast(float, location["lon"]), timezone=zone.key, now=now
-    )
+    location = household["location"]
+    zone, defaulted, _ = resolve_timezone(location.get("timezone"))
+    forecast = await air.get_forecast(location["lat"], location["lon"], timezone=zone.key, now=now)
     hours = hours_from_payload(forecast)
     reference = as_utc(now) if now is not None else parse_timestamp(forecast["fetched_at"])
     pm = trip_pm_mean(hours, routine, reference, zone) if reference is not None else 0.0

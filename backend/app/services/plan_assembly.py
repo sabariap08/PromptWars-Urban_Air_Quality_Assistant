@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import cast
 from zoneinfo import ZoneInfo
 
+from app.core.json_types import JsonObject
 from app.domain.commute import commute_modes, compare_commutes, trip_pm_mean
+from app.domain.config_records import EmissionFactorsConfig, ExposureConfig
 from app.domain.models import CommuteComparison, HourPoint
+from app.domain.records import HouseholdRecord, PlanRecord, RoutineRecord
 from app.domain.time_windows import abbreviation, format_local, local_iso, next_occurrence
 from app.services._plan_types import PlanRecordInputs
 from app.services.data_store import emission_factors, exposure_assumptions
@@ -16,19 +18,19 @@ COMMUTE_ACTIVITIES = {"school_commute", "work_commute"}
 
 
 def _commute_comparison(
-    routine: dict[str, object],
+    routine: RoutineRecord,
     hours: list[HourPoint],
     now: datetime,
     zone: ZoneInfo,
-    factors: dict[str, object],
-    assumptions: dict[str, object],
+    factors: EmissionFactorsConfig,
+    assumptions: ExposureConfig,
 ) -> CommuteComparison:
     """Build one commute comparison for a routine and forecast window."""
     current_mode = str(routine["mode"])
     modes = commute_modes(current_mode, factors)
     start = next_occurrence(str(routine["usual_start"]), now, zone)
     trip_pm = trip_pm_mean(hours, routine, now, zone)
-    distance = float(cast(float | int | str, routine["distance_km"]))
+    distance = routine["distance_km"]
     return CommuteComparison(
         routine_id=str(routine["id"]),
         member_id=str(routine["member_id"]),
@@ -41,7 +43,7 @@ def _commute_comparison(
 
 
 def build_commutes(
-    household: dict[str, object], hours: list[HourPoint], now: datetime, zone: ZoneInfo
+    household: HouseholdRecord, hours: list[HourPoint], now: datetime, zone: ZoneInfo
 ) -> list[CommuteComparison]:
     """Compare commute modes for every commute routine in a household.
 
@@ -57,7 +59,7 @@ def build_commutes(
     """
     factors = emission_factors()
     assumptions = exposure_assumptions()
-    routines = cast(list[dict[str, object]], household["routines"])
+    routines = household["routines"]
     return [
         _commute_comparison(routine, hours, now, zone, factors, assumptions)
         for routine in routines
@@ -65,7 +67,7 @@ def build_commutes(
     ]
 
 
-def _data_notes(inputs: PlanRecordInputs) -> dict[str, object]:
+def _data_notes(inputs: PlanRecordInputs) -> JsonObject:
     """Build the plan data-notes section from forecast and timezone context."""
     outlook = inputs.aqi.outlook
     return {
@@ -84,7 +86,7 @@ def _data_notes(inputs: PlanRecordInputs) -> dict[str, object]:
     }
 
 
-def _narration(inputs: PlanRecordInputs) -> dict[str, object]:
+def _narration(inputs: PlanRecordInputs) -> JsonObject:
     """Build the narration section with mode and reason metadata."""
     return {
         **inputs.narration.model_dump(mode="json"),
@@ -93,7 +95,7 @@ def _narration(inputs: PlanRecordInputs) -> dict[str, object]:
     }
 
 
-def _status(inputs: PlanRecordInputs) -> dict[str, object]:
+def _status(inputs: PlanRecordInputs) -> JsonObject:
     """Build the plan status section from forecast and narration state."""
     return {
         "stale": inputs.stale,
@@ -104,7 +106,7 @@ def _status(inputs: PlanRecordInputs) -> dict[str, object]:
     }
 
 
-def build_plan_record(inputs: PlanRecordInputs) -> dict[str, object]:
+def build_plan_record(inputs: PlanRecordInputs) -> PlanRecord:
     """Assemble the JSON-safe plan record stored by the plan service.
 
     Args:

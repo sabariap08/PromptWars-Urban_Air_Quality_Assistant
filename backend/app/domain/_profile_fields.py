@@ -21,6 +21,7 @@ from app.domain._profile_values import (
     TIME_PATTERN,
     VENTILATION_VALUES,
 )
+from app.domain.records import ParsedRoutine
 
 AGE_BANDS = frozenset(AGE_BAND_VALUES)
 ACTIVITIES = frozenset(ACTIVITY_VALUES)
@@ -142,19 +143,15 @@ def _valid_routine_times(usual: str, start: str, end: str) -> bool:
 
 
 def _valid_routine(routine: dict[str, object], member_ids: set[str]) -> bool:
-    member_id = cast(str, routine["member_id"])
-    activity = cast(str, routine["activity"])
-    mode = cast(str, routine["mode"])
-    flexible = cast(bool | None, routine["flexible"])
-    duration = cast(int | None, routine["duration_min"])
-    distance = cast(float | None, routine["distance_km"])
-    usual = cast(str, routine["usual_start"])
-    start = cast(str, routine["window_start"])
-    end = cast(str, routine["window_end"])
+    parsed = cast(ParsedRoutine, routine)
     return (
-        _valid_routine_identity(member_id, activity, mode, member_ids)
-        and _valid_routine_numbers(flexible, duration, distance)
-        and _valid_routine_times(usual, start, end)
+        _valid_routine_identity(parsed["member_id"], parsed["activity"], parsed["mode"], member_ids)
+        and _valid_routine_numbers(
+            parsed["flexible"], parsed["duration_min"], parsed["distance_km"]
+        )
+        and _valid_routine_times(
+            parsed["usual_start"], parsed["window_start"], parsed["window_end"]
+        )
     )
 
 

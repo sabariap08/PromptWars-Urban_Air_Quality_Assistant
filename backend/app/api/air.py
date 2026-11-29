@@ -3,34 +3,32 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import cast
 
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import Services, get_config, get_services
 from app.core.config import Settings
 from app.core.errors import ApiError
+from app.domain.records import ForecastPayload
 from app.domain.time_windows import resolve_timezone
 from app.schemas.api import ForecastOut, HourOut
 
 router = APIRouter(prefix="/air", tags=["air"])
 
 
-def _response_data(payload: dict[str, object], config: Settings) -> dict[str, object]:
+def _response_data(payload: ForecastPayload, config: Settings) -> dict[str, object]:
     """Add staleness, confidence, and validated hour rows to a forecast payload."""
-    fetched = datetime.fromisoformat(cast(str, payload["fetched_at"]))
+    fetched = datetime.fromisoformat(payload["fetched_at"])
     age = (datetime.now(UTC) - fetched).total_seconds() / 60
-    aqi = cast(dict[str, object], payload["aqi"])
-    low_confidence = (
-        cast(float, payload["completeness"]) < config.min_completeness or aqi["value"] is None
-    )
+    aqi = payload["aqi"]
+    low_confidence = payload["completeness"] < config.min_completeness or aqi["value"] is None
     return {
         **payload,
         "stale": age > config.forecast_ttl_seconds / 60,
         "data_age_minutes": round(age, 1),
         "now_label": payload["fetched_at"],
         "low_confidence": low_confidence,
-        "hours": [HourOut.model_validate(hour) for hour in cast(list[object], payload["hours"])],
+        "hours": [HourOut.model_validate(hour) for hour in payload["hours"]],
     }
 
 
