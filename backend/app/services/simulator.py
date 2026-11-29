@@ -17,6 +17,12 @@ from app.services.air_quality import AirQualityService
 from app.services.data_store import emission_factors, exposure_assumptions
 from app.services.plan import hours_from_payload
 
+LIMITATIONS = [
+    "Illustrative ranges, not a measurement or safety rating.",
+    "Forecasts are modeled and can be wrong.",
+    "Same distance and occupancy assumed for both options.",
+]
+
 
 def _routine(household: dict[str, object], routine_id: str) -> dict[str, object]:
     """Return the requested routine or raise a not-found API error."""
@@ -37,11 +43,6 @@ async def _household_routine(
     return household, _routine(household, routine_id)
 
 
-def _reference(forecast: dict[str, object], now: datetime | None) -> datetime | None:
-    """Return the UTC trip reference instant when one can be determined."""
-    return as_utc(now) if now is not None else parse_timestamp(forecast["fetched_at"])
-
-
 async def _trip_pm(
     air: AirQualityService,
     household: dict[str, object],
@@ -55,43 +56,35 @@ async def _trip_pm(
         cast(float, location["lat"]), cast(float, location["lon"]), timezone=zone.key, now=now
     )
     hours = hours_from_payload(forecast)
-    reference = _reference(forecast, now)
+    reference = as_utc(now) if now is not None else parse_timestamp(forecast["fetched_at"])
     pm = trip_pm_mean(hours, routine, reference, zone) if reference is not None else 0.0
     return pm, zone, defaulted
-
-
-def _difference(first: ModeResult, second: ModeResult) -> dict[str, object]:
-    """Compare two modeled mode results and return signed differences."""
-    change = relative_change(first.exposure, second.exposure)
-    return {
-        "exposure_low_change": change.low,
-        "exposure_high_change": change.high,
-        "time_min_change": round(second.time_min - first.time_min, 2),
-        "co2e_low_change_g": round(second.co2e_g.low - first.co2e_g.low, 2),
-        "co2e_high_change_g": round(second.co2e_g.high - first.co2e_g.high, 2),
-    }
 
 
 def _result(
     household_id: str,
     routine_id: str,
     results: list[ModeResult],
-    difference: dict[str, object],
+    first: ModeResult,
+    second: ModeResult,
     zone: ZoneInfo,
     defaulted: bool,
 ) -> dict[str, object]:
-    """Assemble the simulator response with assumptions and limitations."""
+    """Assemble the simulator response with assumptions and differences."""
+    change = relative_change(first.exposure, second.exposure)
     return {
         "household_id": household_id,
         "routine_id": routine_id,
         "modes": [item.model_dump(mode="json") for item in results],
-        "difference": difference,
+        "difference": {
+            "exposure_low_change": change.low,
+            "exposure_high_change": change.high,
+            "time_min_change": round(second.time_min - first.time_min, 2),
+            "co2e_low_change_g": round(second.co2e_g.low - first.co2e_g.low, 2),
+            "co2e_high_change_g": round(second.co2e_g.high - first.co2e_g.high, 2),
+        },
         "assumptions": [emission_factors()["source"], exposure_assumptions()["label"]],
-        "limitations": [
-            "Illustrative ranges, not a measurement or safety rating.",
-            "Forecasts are modeled and can be wrong.",
-            "Same distance and occupancy assumed for both options.",
-        ],
+        "limitations": LIMITATIONS,
         "timezone": zone.key,
         "timezone_defaulted": defaulted,
     }
@@ -114,12 +107,7 @@ class SimulatorService:
         distance_km: float,
         now: datetime | None = None,
     ) -> dict[str, object]:
-        """Compare two modes for a household routine and return ranges with limitations.
-
-        Raises:
-            ApiError: If the household or routine is not found.
-
-        """
+        """Compare two modes for a household routine and return ranges with limitations."""
         household, routine = await _household_routine(self.repositories, household_id, routine_id)
         pm, zone, defaulted = await _trip_pm(self.air, household, routine, now)
         results = compare_commutes(
@@ -130,6 +118,4 @@ class SimulatorService:
             emission_factors(),
         )
         first, second = results
-        return _result(
-            household_id, routine_id, results, _difference(first, second), zone, defaulted
-        )
+        return _result(household_id, routine_id, results, first, second, zone, defaulted)

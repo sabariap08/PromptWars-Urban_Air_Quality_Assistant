@@ -65,10 +65,7 @@ class NarrationService:
         return await self._result(key, fallback_narration(bundle), "fallback", reason, cache)
 
     async def narrate(self, bundle: AnalysisBundle) -> tuple[NarrationOutput, str, str | None]:
-        """Return narration, mode, and reason code for a strict analysis bundle.
-
-        Cached output is reused when still valid; invalid model output falls back safely.
-        """
+        """Return narration, mode, and reason code, reusing valid cache entries."""
         key = self._key(bundle)
         cached = await self.repository.get(key)
         if cached:

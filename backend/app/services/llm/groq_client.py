@@ -25,12 +25,7 @@ class LLMClient(Protocol):
     """Define the async completion contract used by narration and assistant services."""
 
     async def complete(self, system: str, user: str) -> str:
-        """Return raw model text for a system and user prompt.
-
-        Raises:
-            RuntimeError: If the client is unavailable, retries fail, or output is empty.
-
-        """
+        """Return raw model text or raise RuntimeError with a safe reason code."""
         ...
 
 
@@ -46,15 +41,7 @@ def _retryable(exc: Exception) -> bool:
 
 
 def _messages(system: str, user: str) -> list[ChatCompletionMessageParam]:
-    """Build Chat Completions messages for a strict JSON-mode request.
-
-    Args:
-        system: System instruction defining the generation contract.
-        user: User prompt containing backend-derived facts.
-
-    Returns:
-        Ordered system and user message dictionaries.
-    """
+    """Build ordered system and user messages for a strict JSON-mode request."""
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
@@ -93,12 +80,7 @@ class GroqLLMClient:
     """No model is hardcoded: the operator supplies a verified GROQ_MODEL."""
 
     def __init__(self, config: Settings) -> None:
-        """Configure a Groq client from operator-supplied settings.
-
-        Raises:
-            RuntimeError: If the API key or verified model name is missing.
-
-        """
+        """Configure a Groq client from operator-supplied settings."""
         if not config.groq_api_key or not config.groq_model:
             raise RuntimeError(CONFIG_ERROR)
         self.model = config.groq_model
@@ -110,12 +92,7 @@ class GroqLLMClient:
         )
 
     async def complete(self, system: str, user: str) -> str:
-        """Return JSON-mode completion text with one bounded retry.
-
-        Raises:
-            RuntimeError: With a reason code for non-retryable or exhausted failures.
-
-        """
+        """Return JSON-mode completion text with one bounded retry and safe failures."""
         content: str | None = None
         for attempt in range(2):
             try:
@@ -138,10 +115,6 @@ class GroqLLMClient:
                     raise RuntimeError("EMPTY_RESPONSE")
                 return content
         raise RuntimeError("LLM_EXHAUSTED")
-
-    @staticmethod
-    def _status(exc: Exception) -> int | None:
-        return _status(exc)
 
     @staticmethod
     def _retry_delay(exc: Exception, timeout: float = MAX_RETRY_DELAY_SECONDS) -> float:

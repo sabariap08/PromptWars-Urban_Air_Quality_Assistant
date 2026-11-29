@@ -20,17 +20,15 @@ if TYPE_CHECKING:
 
 
 def _impact_for(
-    analysis: PlanAnalysis,
-    household: dict[str, object],
-    forecast_ctx: ForecastContext,
+    analysis: PlanAnalysis, household: dict[str, object], ctx: ForecastContext
 ) -> ImpactLedger:
     """Compute the impact ledger for a resolved forecast and analysis."""
     return build_impact(
         analysis.decisions,
         household,
-        forecast_ctx.pm,
+        ctx.pm,
         analysis.commutes,
-        forecast_ctx.low_confidence,
+        ctx.low_confidence,
     )
 
 
@@ -39,27 +37,27 @@ def _record_inputs(
     household_id: str,
     household: dict[str, object],
     prepared: PreparedHousehold,
-    forecast_ctx: ForecastContext,
+    ctx: ForecastContext,
     analysis: PlanAnalysis,
     narration: NarrationOutput,
     mode: str,
     reason: str | None,
 ) -> PlanRecordInputs:
     """Build record inputs from a plan service and resolved context."""
-    ledger = _impact_for(analysis, household, forecast_ctx)
+    ledger = _impact_for(analysis, household, ctx)
     return PlanRecordInputs(
         household_id,
         household,
         prepared,
-        forecast_ctx.reference,
-        forecast_ctx.forecast,
-        forecast_ctx.aqi,
+        ctx.reference,
+        ctx.forecast,
+        ctx.aqi,
         analysis,
         narration,
         mode,
         reason,
         ledger,
-        forecast_ctx.low_confidence,
-        is_stale(forecast_ctx.forecast, service.config.forecast_ttl_seconds),
+        ctx.low_confidence,
+        is_stale(ctx.forecast, service.config.forecast_ttl_seconds),
         service.air.last_provider_error,
     )

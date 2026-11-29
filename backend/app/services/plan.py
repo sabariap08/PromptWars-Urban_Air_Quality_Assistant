@@ -8,7 +8,6 @@ from typing import cast
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.domain.indoor import audit_indoor, window_scheduler
-from app.domain.models import ShiftDecision
 from app.domain.recommendations import build_recommendations
 from app.domain.time_windows import resolve_timezone
 from app.repositories.interfaces import Repositories
@@ -45,23 +44,17 @@ class PlanService:
     async def create_plan(
         self, household_id: str, user_note: str = "", now: datetime | None = None
     ) -> dict[str, object]:
-        """Build, narrate, persist and return a plan for a household.
-
-        Args:
-            household_id: Identifier of the household to plan for.
-            user_note: Sanitized text included in the LLM bundle.
-            now: Optional reference time for deterministic planning.
-
-        Returns:
-            A JSON-safe plan record including recommendations and impact.
-
-        Raises:
-            ApiError: If the household does not exist.
-
-        """
-        household = await self._household(household_id)
-        prepared = self._prepare(household)
-        forecast_ctx = await self._forecast(prepared, now)
+        """Build, narrate, persist and return a plan for a household."""
+        household = await self.repositories.households.get(household_id)
+        if household is None:
+            raise ApiError(404, "NOT_FOUND", "Household not found")
+        location = cast(dict[str, object], household["location"])
+        timezone_name = str(location.get("timezone") or "Asia/Kolkata")
+        zone, defaulted, warning = resolve_timezone(timezone_name)
+        prepared = PreparedHousehold(location, timezone_name, zone, defaulted, warning)
+        forecast_ctx = await build_forecast_context(
+            self.air, prepared, self.config.min_completeness, now
+        )
         analysis = self._analysis(household, prepared, forecast_ctx)
         bundle = build_bundle(household, forecast_ctx.forecast, analysis.recommendations, user_note)
         narration, mode, reason = await self.narrator.narrate(bundle)
@@ -71,33 +64,6 @@ class PlanService:
         await self.repositories.plans.put(plan)
         return plan
 
-    async def _household(self, household_id: str) -> dict[str, object]:
-        """Return a household or raise a not-found API error."""
-        household = await self.repositories.households.get(household_id)
-        if household is None:
-            raise ApiError(404, "NOT_FOUND", "Household not found")
-        return household
-
-    def _prepare(self, household: dict[str, object]) -> PreparedHousehold:
-        """Resolve the household location and timezone for deterministic planning."""
-        location = cast(dict[str, object], household["location"])
-        timezone_name = str(location.get("timezone") or "Asia/Kolkata")
-        zone, defaulted, warning = resolve_timezone(timezone_name)
-        return PreparedHousehold(location, timezone_name, zone, defaulted, warning)
-
-    async def _forecast(self, prepared: PreparedHousehold, now: datetime | None) -> ForecastContext:
-        """Fetch and validate forecast data, computing AQI and mean PM2.5."""
-        return await build_forecast_context(self.air, prepared, self.config.min_completeness, now)
-
-    def _decisions(
-        self,
-        household: dict[str, object],
-        prepared: PreparedHousehold,
-        forecast_ctx: ForecastContext,
-    ) -> list[ShiftDecision]:
-        """Select routine timing decisions with deterministic domain logic."""
-        return select_decisions(household, prepared, forecast_ctx, self.config.min_improvement)
-
     def _analysis(
         self,
         household: dict[str, object],
@@ -105,7 +71,7 @@ class PlanService:
         forecast_ctx: ForecastContext,
     ) -> PlanAnalysis:
         """Run deterministic planning and build JSON-safe recommendations."""
-        decisions = self._decisions(household, prepared, forecast_ctx)
+        decisions = select_decisions(household, prepared, forecast_ctx, self.config.min_improvement)
         fixes = audit_indoor(cast(dict[str, object], household["housing"]), indoor_rules())
         commutes = build_commutes(
             household, forecast_ctx.hours, forecast_ctx.reference, prepared.zone
